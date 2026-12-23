@@ -6,7 +6,7 @@
 |---|---|
 | **Document Title** | Software Requirements Specification (SRS) — Gym Management and Fitness Progress Tracking System |
 | **Document ID** | GMS-SRS-001 |
-| **Version** | 1.0 |
+| **Version** | 1.1 |
 | **Preparation Date** | 2026-12-23 |
 | **Status** | Draft – Pending Client Approval |
 | **Prepared By** | Senior Business Analyst & Software Project Manager (Two-Developer Commercial Project Team) |
@@ -17,6 +17,7 @@
 | Version | Date | Author | Description |
 |---|---|---|---|
 | 1.0 | 2026-12-23 | Project Team (BA/PM) | Initial comprehensive Step 1 SRS prepared from owner discovery discussions. |
+| 1.1 | 2026-12-23 | Project Team (BA/PM) | Architecture correction per owner clarification: removed all member website/personal-page access; established single private website for Owner and Authorised Trainers only, plus two-way WhatsApp interaction for all gym members. |
 
 ### Requirement Status Labels Used Throughout This Document
 
@@ -31,11 +32,11 @@ Every requirement, feature, or technical decision in this documentation set uses
 
 ## 2. Project Overview
 
-**CONFIRMED**: The Gym Management and Fitness Progress Tracking System is a custom web-based application designed for a gym to manage member profiles, fitness goals, workout and diet plans, daily workout performance, attendance, member-initiated holiday requests, body weight and measurement tracking, monthly progress photographs, monthly progress analysis, PDF progress reports, and automated WhatsApp communication.
+**CONFIRMED**: The Gym Management and Fitness Progress Tracking System is a custom web-based and WhatsApp-integrated application designed for a gym to manage member profiles, fitness goals, workout and diet plans, daily workout performance, attendance, member-initiated holiday requests, body weight and measurement tracking, monthly progress photographs, monthly progress analysis, PDF progress reports, and two-way WhatsApp communication.
 
-**PROPOSED**: The system follows a dual-experience web architecture:
-1. A full-featured, private management dashboard for the **Gym Owner** and **Authorised Trainers**.
-2. A restricted, mobile-friendly **Member Personal Page** for individual gym members to perform specific self-service actions alongside receiving automated WhatsApp updates.
+**CONFIRMED Access Architecture**: There is strictly **ONE** website:
+1. **Private Gym Management Website (Owner & Authorised Trainers Only)**: Accessible exclusively to the Gym Owner and Authorised Trainers for managing all gym operations, member records, plans, attendance, member WhatsApp submissions, analytics, reports, and system settings.
+2. **Exclusive WhatsApp Member Channel (Gym Members)**: Gym subscription members **never** log in to, open, or access the website. They do not receive website accounts, passwords, dashboards, or personal web pages. All outgoing guidance and incoming member submissions (holiday requests, set completion, actual weights/repetitions, body weight, and monthly progress photographs) occur exclusively through two-way communication on the gym's official WhatsApp Business number.
 
 ---
 
@@ -43,15 +44,15 @@ Every requirement, feature, or technical decision in this documentation set uses
 
 **CONFIRMED**: This project is the first commercial software development engagement for a two-developer team, commissioned directly by a gym owner.
 
-Originally, the gym owner envisioned an internal website accessible exclusively to the gym owner and authorised trainers, with gym members receiving all workout, diet, and progress information strictly via WhatsApp.
+The gym owner has explicitly confirmed the final access architecture: **the management website must be accessible ONLY to the gym owner and authorised gym trainers, and gym subscription members must NEVER access or log in to the website.**
 
-During subsequent discussions, the owner introduced interactive member-level workflows that cannot be efficiently handled solely through outbound WhatsApp messages:
-- Allowing members to mark their own holiday requests.
-- Allowing members to check off completed workout sets in real time or post-session.
-- Allowing members to record actual weights lifted, actual repetitions completed, and workout duration.
-- Allowing members to enter and update their current body weight.
+At the same time, members still perform interactive actions such as:
+- Requesting holidays.
+- Reporting completed workout sets, actual repetitions, and actual weights lifted.
+- Submitting their current body weight.
+- Sending monthly progress photographs (Front, Side, Back).
 
-To satisfy both the original privacy model and the newly introduced member interactions without exposing administrative tools or other members' data, the proposed solution splits access cleanly between an internal management dashboard and a strictly isolated member personal page.
+To satisfy both strict website privacy and member interactivity, all member-facing interactions must take place exclusively through **two-way WhatsApp messaging** via the gym's official WhatsApp Business number. The backend processes incoming member WhatsApp messages and media, identifies the registered member, validates the data, stores it in the database, and displays it to authorised trainers on the private management website.
 
 ---
 
@@ -74,19 +75,18 @@ To satisfy both the original privacy model and the newly introduced member inter
 2. Provide reusable, goal-based workout and diet templates alongside a reusable exercise library with demonstration photographs and videos.
 3. Support a dedicated 15-day beginner onboarding programme before transitioning beginners into regular goal-based plans.
 4. Enable trainers to customise individual member plans without modifying shared templates or losing historical plan versions.
-5. Empower members to log set completions, actual lifted weights/repetitions, body weight, and holiday requests via a restricted, mobile-friendly personal page.
-6. Provide data-driven strength progression suggestions and schedule adjustment suggestions that strictly require trainer review and approval before taking effect.
-7. Automate monthly performance analysis and generate downloadable, trainer-approved PDF progress reports.
-8. Automate member communications via the official WhatsApp Business Cloud API with consent enforcement, delivery logs, and retry handling.
+5. Enable members to submit holiday requests, completed workout sets, actual lifted weights/repetitions, current body weight, and monthly progress photographs exclusively through two-way WhatsApp interaction.
+6. Provide data-driven strength progression suggestions and schedule adjustment suggestions that strictly require trainer review and approval on the private website before taking effect.
+7. Automate monthly performance analysis and generate downloadable, trainer-approved PDF progress reports for direct delivery via WhatsApp.
+8. Automate and process two-way member communications via the official WhatsApp Business Cloud API with member identification, input validation, consent enforcement, delivery/incoming logs, and retry handling.
 
 ---
 
 ## 6. Proposed Solution
 
-**PROPOSED**:
-- **Management Dashboard (Owner & Trainers)**: A responsive web dashboard for managing members, exercise media, workout/diet templates, individual plan customisation, daily attendance, holiday approvals, progression approvals, monthly measurements/photographs, analysis editing, PDF generation, and WhatsApp dispatch/monitoring.
-- **Member Personal Page (Members)**: A lightweight, mobile-first, strictly isolated web interface where an individual member can view only their own daily workout, exercise demonstrations, diet plan (if enabled), upcoming schedule, estimated calories burned, personal progress, and submit set logs, actual weights/reps, body weight updates, and holiday requests.
-- **WhatsApp Business Integration**: Outbound automated and trainer-triggered notifications via the official WhatsApp Business Cloud API for daily plans, demonstrations, schedule updates, reminders, and monthly reports.
+**CONFIRMED / PROPOSED**:
+- **Private Gym Management Website (Owner & Authorised Trainers Only)**: A single, responsive private web dashboard for owner login, trainer login, member management, workout and diet management, exercise library, attendance management, reviewing incoming WhatsApp member submissions, workout performance tracking, strength progression approval, weight tracking, progress photographs, body measurements, monthly analysis, PDF reports, WhatsApp management, and application settings.
+- **Two-Way WhatsApp Business Integration (Exclusive Member Interaction Channel)**: Both outgoing and incoming official WhatsApp Business Cloud API workflows. Outbound messages deliver daily workouts, daily diets, exercise demonstration photos/videos (or public demonstration links where applicable), updated schedules, holiday confirmations, photo reminders, and monthly PDF progress reports. Inbound handlers receive member text, interactive replies, and media, identify the member by verified WhatsApp number, validate inputs (asking for clarification if invalid or incomplete), save records to the database, and surface submissions to trainers on the private website.
 
 ### Proposed Technical Direction (Not a Final Commitment)
 
@@ -110,32 +110,32 @@ To satisfy both the original privacy model and the newly introduced member inter
 
 ## 7. Scope of the Project
 
-**CONFIRMED / PROPOSED**: The project encompasses the design and development of a responsive web application (management dashboard + restricted member personal page) and official WhatsApp Business Cloud API integration covering member management, workout/diet planning, 15-day beginner onboarding, attendance/holiday scheduling, performance tracking, trainer-approved strength progression, body metrics/photo comparison, monthly analytics, PDF reporting, and message history tracking.
+**CONFIRMED / PROPOSED**: The project encompasses the design and development of **one private responsive management website** (exclusively for the Gym Owner and Authorised Trainers) and a **two-way official WhatsApp Business Cloud API integration** (exclusively for member interaction) covering member management, workout/diet planning, 15-day beginner onboarding, attendance/holiday scheduling, performance tracking, trainer-approved strength progression, body metrics/photo comparison, monthly analytics, PDF reporting, and incoming/outgoing message history tracking.
 
 **PROPOSED (Phased Release Grouping for Planning Only — Not Yet Client-Approved)**:
-- **Core Release**: User authentication and roles, dashboard, member registration and profiles, health info, fitness goals, exercise library and media, workout/diet templates, 15-day beginner programme, trainer customisation, attendance, member personal page, holiday requests and schedule adjustments, daily checklists, set/rep/weight logging, strength progression, estimated calories, weight tracking, monthly measurements, monthly photos and comparisons, monthly analysis, and PDF reports.
-- **Automation Release**: Scheduled daily WhatsApp workout/diet dispatches, automated monthly reminders and report delivery, message delivery tracking, duplicate prevention, and retry workflows.
+- **Core Website & Data Foundation (`Core Release`)**: Owner and trainer authentication, private management dashboard, member registration and profiles, health info, fitness goals, exercise library and media, workout/diet templates, 15-day beginner programme, trainer customisation, attendance, schedule adjustment and progression approval UIs, trainer review queues for incoming member data, weight/measurement/photo storage and comparison, monthly analysis, PDF report generation, and settings.
+- **Two-Way WhatsApp Integration (`WhatsApp Release`)**: Outbound scheduled daily workout/diet dispatches, monthly photo reminders, PDF report delivery, plus incoming WhatsApp webhook processing, member identification, conversational/interactive parsing and validation for holidays, workout set/weight/rep logging, body weight submission, monthly photo classification, message history, duplicate prevention, and failure/retry workflows.
 
 ---
 
 ## 8. In-Scope Features
 
 **CONFIRMED**:
-1. Role-based access for Owner, Trainers, and Members (restricted personal page).
+1. Single private management website accessible exclusively to the Gym Owner and Authorised Trainers (strictly zero member website access, accounts, or logins).
 2. Complete member registration, search, editing, activation/deactivation, and full history preservation.
 3. Three fitness goals: Muscle Gain, Fat Loss, and Weight Gain (with historical preservation on goal change).
 4. Reusable exercise library across 9+ categories with instructions, safety guidance, demonstration photographs, and demonstration videos.
 5. Goal-based workout templates across multiple fitness levels plus trainer customisation without mutating templates.
 6. Special day-wise 15-day beginner programme with trainer customisation and transition to regular plans.
 7. Goal- and food-preference-based diet templates (Vegetarian and Non-Vegetarian for all 3 goals) with meal slots and trainer customisation.
-8. Daily attendance recording (Present, Absent, Approved leave, Scheduled rest day) and member-initiated holiday requests with trainer-approved schedule adjustment.
-9. Member personal page for viewing daily workout/diet and logging completed sets, actual reps, actual weight lifted, workout duration, difficulty feedback, and current body weight.
-10. Strength-based progression analysis and suggestions requiring mandatory trainer approval.
+8. Daily attendance recording on the website (Present, Absent, Approved leave, Scheduled rest day) and member-initiated holiday requests via WhatsApp with trainer-approved schedule adjustment delivered via WhatsApp.
+9. Daily workout and diet delivery via WhatsApp, plus two-way WhatsApp reporting by members for completed/skipped sets, actual repetitions, actual weight lifted, workout duration, and current body weight.
+10. Strength-based progression analysis and suggestions requiring mandatory trainer approval on the private website.
 11. Estimated calories burned per workout and monthly summary (explicitly labelled as an estimate).
-12. Monthly body measurements and monthly Front/Side/Back progress photographs with private storage and two-month side-by-side comparison.
-13. Monthly performance analysis (attendance, workout completion, strength, body progress, estimated calories, consistency) with factual, editable trainer observations and downloadable/shareable PDF reports.
+12. Monthly body measurements (entered by trainer on website) and monthly Front/Side/Back progress photographs (sent by members via WhatsApp or uploaded manually by trainers) with private storage, trainer classification review, and two-month side-by-side comparison on the website.
+13. Monthly performance analysis (attendance, workout completion, strength, body progress, estimated calories, consistency) with factual, editable trainer observations and downloadable/WhatsApp-delivered PDF reports.
 14. Restricted-access health information management with consent and non-medical disclaimers.
-15. Official WhatsApp Business Platform integration with messaging history, scheduling, duplicate prevention, and retry capability.
+15. Official two-way WhatsApp Business Platform integration supporting incoming and outgoing text/media, member number identification, validation, duplicate protection, incoming/outgoing history, and failure/retry handling.
 
 ---
 
@@ -149,7 +149,8 @@ To satisfy both the original privacy model and the newly introduced member inter
 | Membership fee collection & invoicing | OUT OF SCOPE | Pending clarification (`PC-017`) for potential future phase. |
 | Membership expiry reminders | OUT OF SCOPE | Pending clarification (`PC-018`) for potential future phase. |
 | Biometric / RFID attendance hardware integration | OUT OF SCOPE | Attendance is recorded digitally by trainers and holiday requests by members. |
-| Native Android or iOS mobile applications | OUT OF SCOPE | Responsive web interface + WhatsApp satisfies mobile usage requirements. |
+| Native Android or iOS mobile applications | OUT OF SCOPE | Private management website is responsive; all member interactions occur via WhatsApp. |
+| Any member-facing website, login, or web portal | OUT OF SCOPE | Explicitly excluded per owner's final architecture requirement. |
 | AI-generated diet prescriptions | OUT OF SCOPE | Diet content must be supplied/approved by the gym (`PC-007`, `PC-019`). |
 | AI-generated medical advice or diagnosis | OUT OF SCOPE | System must not diagnose diseases or prescribe medical treatments. |
 | Doctor or clinical consultation services | OUT OF SCOPE | Medical guidance must come from qualified healthcare professionals. |
@@ -162,27 +163,28 @@ To satisfy both the original privacy model and the newly introduced member inter
 
 ### 10.1 Role Summary Matrix
 
-| Capability Area | Owner (CONFIRMED) | Trainer (CONFIRMED) | Member (CONFIRMED) |
+| Capability Area | Owner — Website User (CONFIRMED) | Trainer — Website User (CONFIRMED) | Gym Member — Non-Website / WhatsApp Only (CONFIRMED) |
 |---|---|---|---|
-| Management Dashboard Access | Full access | Authorised dashboard access | **Prohibited** |
+| Private Management Website Access | Full access | Authorised dashboard access | **Strictly Prohibited (No account/login)** |
 | Trainer Account Management | Add, edit, activate/deactivate | **Prohibited** | **Prohibited** |
-| Member Registration & Profiles | View/manage all members | Register & manage authorised members (`PC-003`) | Own profile view only (restricted) |
-| Exercise Library & Media | Full management | Manage subject to permissions | View assigned demonstrations only |
-| Common Workout & Diet Templates | Full management | View/use templates; manage per permissions | **Cannot view/modify common templates** |
-| Individual Plan Customisation | Full access | Assign and customise for members | **Prohibited** |
-| Attendance & Holiday Approval | Full view/override | Record attendance; approve/reject holidays & schedule shifts | Submit own holiday requests; view status |
-| Daily Workout Logging & Weight Entry | View all records | View logs; record trainer-verified weight | Tick sets, log actual weight/reps/duration, enter own weight |
-| Strength Progression | View/approve | Review & approve/reject suggestions | **Cannot self-approve** |
-| Monthly Photos & Measurements | Full view | Upload photos, record measurements | View own (if enabled; photos private) |
-| Monthly Analysis & PDF Reports | View all reports | Edit observations, generate & approve PDFs | View/download own PDF (`PC-011`) |
-| Health Information | View/manage | Record & view with restricted access | View own/provide readings (per privacy rules) |
-| WhatsApp & App Settings | Manage all settings | Send/approve member communications | Manage consent/preferences (via trainer or `PC-010`) |
+| Member Registration & Profiles | View/manage all members | Register & manage permitted members (`PC-003`) | **No website access** |
+| Exercise Library & Media | Full management | Manage subject to permissions | Receives exercise photos/videos or public demo links via WhatsApp |
+| Common Workout & Diet Templates | Full management | View/use templates; manage per permissions | **No website access** |
+| Individual Plan Customisation | Full access | Assign and customise for members | **No website access** |
+| Attendance & Holiday Approval | Full view/override | Record attendance on website; review/approve WhatsApp holidays & schedule shifts | Submits holiday requests & receives updated schedule via **WhatsApp** |
+| Daily Workout & Set/Weight Logging | View all records | View & review member WhatsApp submissions on website | Receives daily workout & reports completed sets, actual reps/weight via **WhatsApp** |
+| Body Weight Tracking | View all; record verified weight | View all; record trainer-verified weight on website | Submits current body weight via **WhatsApp** |
+| Strength Progression | View/approve | Review & approve/reject suggestions on website | **No website access; cannot self-approve** |
+| Monthly Photos & Measurements | Full view | Upload/classify photos; record body measurements on website | Sends Front/Side/Back photos via **WhatsApp** |
+| Monthly Analysis & PDF Reports | View/approve all reports | Add remarks, review & approve monthly reports on website | Receives approved PDF report directly via **WhatsApp** |
+| Health Information | View/manage | Record & view with restricted access | Disclosed to trainer / consented (no website access) |
+| WhatsApp & App Settings | Manage all settings & credentials | Send/manage authorised WhatsApp communications | Opt-in/opt-out consent via WhatsApp or trainer |
 
 ### 10.2 Detailed Role Definitions
 
-- **Owner (`CONFIRMED`)**: Holds supreme administrative authority across all management functions, including trainer management, member oversight, templates, attendance, progress, reports, WhatsApp configuration, and system settings.
-- **Trainer (`CONFIRMED`)**: Operational daily user of the management dashboard. Registers and manages members, assigns/customises workouts and diets, manages exercise library items (subject to owner permissions), records attendance, reviews holiday requests and schedule adjustments, reviews workout logs, approves strength progression suggestions, uploads monthly photos and measurements, edits monthly observations, generates reports, and triggers/approves WhatsApp messages. *Note: Whether trainers view all members or only assigned members is `PENDING` (`PC-003`).*
-- **Member (`CONFIRMED`)**: Restricted personal access only via a mobile-friendly personal page and WhatsApp. Can view their own assigned workout, diet plan (if enabled), exercise photos/videos, upcoming schedule, estimated calories, and own progress/reports (if enabled). Can mark holiday requests, tick completed workout sets, enter actual lifted weights, actual repetitions, workout duration, optional difficulty feedback, and current body weight. Strictly prohibited from accessing the owner/trainer dashboard, other members' data, common templates, official trainer observations (editing), or approving their own progression changes. *Note: Authentication method is `PENDING` (`PC-009`).*
+- **Role 1: Gym Owner (`CONFIRMED` — Website User)**: Holds supreme administrative authority across the entire private management website: manages trainers, manages all members, views all records, manages templates, reviews attendance, reviews member workout performance, reviews strength progression, reviews monthly analysis, approves reports, manages WhatsApp integration and credentials, and manages application settings.
+- **Role 2: Gym Trainer (`CONFIRMED` — Website User)**: Operational daily user of the private management website. Registers and manages permitted members (`PC-003` pending), assigns and customises workout and diet plans, maintains the exercise library (subject to owner permissions), records attendance, reviews WhatsApp holiday requests and schedule adjustments, reviews member workout submissions, reviews and classifies incoming progress photographs, adds body measurements, approves workout progression, adds trainer remarks, reviews and approves monthly reports, and sends or manages authorised WhatsApp communications.
+- **Gym Members (`CONFIRMED` — NOT Website Users)**: Members have **zero access to the website**. They have no website accounts, no website passwords, cannot log in to the website, cannot access any dashboard, cannot access other members' information, and cannot access website forms or personal pages. Their **only digital interaction channel** with the system is through the gym's official **WhatsApp Business number**, via which they receive workouts, diets, schedules, and reports, and send holiday requests, completed set/weight/rep reports, body weight submissions, and monthly progress photographs.
 
 ---
 
@@ -190,35 +192,35 @@ To satisfy both the original privacy model and the newly introduced member inter
 
 ### 11.1 Authentication and Access Management (`FR-AUTH`)
 
-- **FR-AUTH-001 — Owner and Trainer Dashboard Authentication** `[CONFIRMED]`
-  - **Description**: The system must provide secure login authentication for the Gym Owner and Authorised Trainers to access the management dashboard.
+- **FR-AUTH-001 — Owner and Trainer Website Authentication** `[CONFIRMED]`
+  - **Description**: The system must provide secure login authentication exclusively for the Gym Owner and Authorised Trainers to access the private management website.
   - **Actors**: Owner, Trainer.
-  - **Expected Outcome**: Authenticated users are granted a role-scoped session; invalid credentials are rejected with a generic error message without leaking account existence.
-  - **Acceptance Criteria**: Valid credentials redirect to the role-appropriate dashboard; invalid login attempts are denied and rate-limited (`PROPOSED`).
+  - **Expected Outcome**: Authenticated Owner/Trainer users are granted a role-scoped session; invalid credentials are rejected with a generic error message without leaking account existence.
+  - **Acceptance Criteria**: Valid credentials redirect to the role-appropriate website dashboard; invalid login attempts are denied and rate-limited (`PROPOSED`).
 
-- **FR-AUTH-002 — Role-Based Access Enforcement** `[CONFIRMED]`
-  - **Description**: The system must enforce strict server-side role-based access control (RBAC) across Owner, Trainer, and Member roles, including trainer visibility scoping once confirmed (`PC-003`).
-  - **Actors**: Owner, Trainer, Member.
-  - **Expected Outcome**: Any API or page request outside a user's permitted role or member ownership boundary is denied with an authorisation error.
-  - **Acceptance Criteria**: A member session attempting to access dashboard endpoints or another member's ID receives HTTP 403 Forbidden (`PROPOSED` implementation check).
+- **FR-AUTH-002 — Strict Website Role-Based Access Enforcement** `[CONFIRMED]`
+  - **Description**: The system must enforce strict server-side role-based access control (RBAC) across the only two website roles (`Owner` and `Trainer`), including trainer visibility scoping once confirmed (`PC-003`).
+  - **Actors**: Owner, Trainer.
+  - **Expected Outcome**: Only authenticated Owner and active Trainer sessions can access website pages or API endpoints; any unauthenticated or unauthorised request is rejected.
+  - **Acceptance Criteria**: A Trainer attempting Owner-only actions (such as trainer management or WhatsApp settings) or viewing unpermitted members (`PC-003`) receives HTTP 403 Forbidden (`PROPOSED` implementation check).
 
-- **FR-AUTH-003 — Member Personal-Page Access** `[CONFIRMED / Method PENDING PC-009]`
-  - **Description**: The system must allow each active member to access their isolated personal page using the agreed authentication mechanism (OTP login or secure personal link, pending `PC-009`).
-  - **Actors**: Member.
-  - **Expected Outcome**: The member accesses only their own workout, schedule, diet (if enabled), logging tools, and progress.
-  - **Acceptance Criteria**: Access is granted exclusively to active members; deactivated or unverified access is blocked immediately.
+- **FR-AUTH-003 — Prohibition of Member Website Accounts & WhatsApp Number Identification** `[CONFIRMED]`
+  - **Description**: Gym members must **never** be issued website accounts, logins, passwords, dashboards, or personal web portals. All member interactions must occur via WhatsApp, where the system identifies active members strictly using their registered and verified WhatsApp mobile number (`FR-WA-006`).
+  - **Actors**: System (validating incoming WhatsApp sender), Owner/Trainer (maintaining member mobile numbers).
+  - **Expected Outcome**: Zero member website access surface exists; only active registered members can interact via WhatsApp.
+  - **Acceptance Criteria**: No member login route or member web session exists in the application; incoming WhatsApp messages from unregistered or inactive numbers do not modify member records.
 
 - **FR-AUTH-004 — Trainer Account Management** `[CONFIRMED]`
-  - **Description**: The Owner must be able to create, edit, assign permissions to, activate, and deactivate Trainer accounts.
+  - **Description**: The Owner must be able to create, edit, assign permissions to, activate, and deactivate Trainer accounts on the private website.
   - **Actors**: Owner.
-  - **Expected Outcome**: Trainers can access the dashboard only while active and within owner-configured permissions.
-  - **Acceptance Criteria**: Deactivating a trainer immediately revokes dashboard access while preserving historical records attributed to that trainer.
+  - **Expected Outcome**: Trainers can access the website only while active and within owner-configured permissions.
+  - **Acceptance Criteria**: Deactivating a trainer immediately revokes website access while preserving historical records attributed to that trainer.
 
 - **FR-AUTH-005 — Deactivation Without Record Deletion** `[CONFIRMED]`
-  - **Description**: Deactivating a member or trainer account must revoke login/personal-page access and pause scheduled WhatsApp messages without deleting historical records.
+  - **Description**: Deactivating a trainer account must revoke website login immediately; deactivating a member profile must pause automated outgoing WhatsApp messages and stop accepting incoming WhatsApp workout/holiday/weight/photo submissions into active workflows without deleting historical records.
   - **Actors**: Owner, Trainer (for members).
-  - **Expected Outcome**: Access is blocked, outbound WhatsApp automation stops for deactivated members, and all historical logs remain intact for reporting/audit.
-  - **Acceptance Criteria**: Deactivated member cannot open personal page or receive automated daily WhatsApp messages; profile remains searchable under inactive filter.
+  - **Expected Outcome**: Access/interaction stops immediately while 100% of historical logs remain intact for reporting and audit.
+  - **Acceptance Criteria**: Deactivated member receives no automated daily WhatsApp messages and incoming messages from that number are flagged/ignored rather than altering active plans; profile remains searchable under inactive filter.
 
 ### 11.2 Member Registration and Management (`FR-MEM`)
 
@@ -267,10 +269,10 @@ To satisfy both the original privacy model and the newly introduced member inter
   - **Acceptance Criteria**: Every exercise has a name, category, target muscle, difficulty level, and instructions; media attachments or references are linked cleanly.
 
 - **FR-EXL-002 — Reusable Demonstration Photographs and Videos** `[CONFIRMED]`
-  - **Description**: Demonstration photographs and videos stored in the exercise library must be reusable across multiple workout templates, beginner plans, individual member plans, and WhatsApp demonstrations without re-uploading per member.
-  - **Actors**: Owner, Trainer, Member (view only).
+  - **Description**: Demonstration photographs and videos stored in the exercise library must be reusable across multiple workout templates, beginner plans, individual member plans, and WhatsApp exercise demonstrations (sent as WhatsApp media or public/external demonstration links per `PC-015`, never as member website pages) without re-uploading per member.
+  - **Actors**: Owner, Trainer (manage on website); Member (receives via WhatsApp).
   - **Expected Outcome**: Updating or referencing an exercise links directly to the central library media asset.
-  - **Acceptance Criteria**: Assigning an exercise to 50 members stores 1 shared media asset in private storage rather than 50 duplicate uploads.
+  - **Acceptance Criteria**: Assigning an exercise to 50 members stores 1 shared media asset rather than 50 duplicate uploads.
 
 - **FR-EXL-003 — Exercise Library Search and Filtering** `[PROPOSED]`
   - **Description**: Trainers should be able to search exercises by name and filter by category, target muscle, or difficulty level when building or customising plans.
@@ -305,9 +307,9 @@ To satisfy both the original privacy model and the newly introduced member inter
   - **Acceptance Criteria**: Assigning a new plan archives the prior plan version with an end date and leaves past workout logs intact.
 
 - **FR-WRK-005 — Special 15-Day Beginner Programme** `[CONFIRMED / Common vs. Goal-Specific PENDING PC-008]`
-  - **Description**: The system must support a dedicated 15-day beginner programme, separate from regular templates, maintaining day-wise schedules (Day 1 to Day 15) that gradually introduce basic exercises, include demonstration photos/videos, instructions, and scheduled rest days, and allow trainer customisation per beginner.
-  - **Actors**: Owner, Trainer, Beginner Member (view/log).
-  - **Expected Outcome**: Newly registered beginners can be assigned a structured 15-day onboarding programme.
+  - **Description**: The system must support a dedicated 15-day beginner programme, separate from regular templates, maintaining day-wise schedules (Day 1 to Day 15) that gradually introduce basic exercises, include demonstration photos/videos, instructions, and scheduled rest days, and allow trainer customisation per beginner on the website (with daily workouts and completion reporting handled via WhatsApp).
+  - **Actors**: Owner, Trainer (manage on website); Beginner Member (receives workouts & reports completion via WhatsApp).
+  - **Expected Outcome**: Newly registered beginners receive a structured 15-day onboarding programme via WhatsApp without any website login.
   - **Acceptance Criteria**: Day 1–15 slots support exercises and rest days; trainers can customise individual beginner schedules without altering the master beginner template(s).
 
 - **FR-WRK-006 — Transition from Beginner Programme to Regular Plan** `[CONFIRMED]`
@@ -350,59 +352,59 @@ To satisfy both the original privacy model and the newly introduced member inter
   - **Expected Outcome**: Accurate daily attendance log feeding monthly attendance and consistency metrics.
   - **Acceptance Criteria**: Recording a `Scheduled rest day` increments planned rest days and does not increment absences.
 
-- **FR-ATT-002 — Member-Initiated Holiday Request Submission** `[CONFIRMED]`
-  - **Description**: Members must be able to open their personal page, select one or more holiday dates, submit a holiday request (with optional reason), and view the request status (`Pending`, `Approved`, `Rejected`).
-  - **Actors**: Member.
-  - **Expected Outcome**: Holiday request is queued for trainer review.
-  - **Acceptance Criteria**: Submitted holiday request appears in the trainer's pending approval queue and displays as `Pending` on the member's personal page.
+- **FR-ATT-002 — Member-Initiated Holiday Request via WhatsApp** `[CONFIRMED]`
+  - **Description**: Members must be able to submit holiday requests exclusively through WhatsApp. The system must identify the member via their registered WhatsApp number, ask for the holiday date if missing, ask the member to confirm the date, save the request (`Pending`), and queue it for trainer review on the private website.
+  - **Actors**: Member (via WhatsApp), System.
+  - **Expected Outcome**: Holiday request is captured accurately via WhatsApp conversation and appears in the trainer's website review queue.
+  - **Acceptance Criteria**: Confirmed WhatsApp holiday requests appear in the trainer's pending approval queue on the website; missing or ambiguous dates trigger a WhatsApp clarification prompt before saving.
 
-- **FR-ATT-003 — Trainer Holiday Review and Approval** `[CONFIRMED]`
-  - **Description**: Trainers must be able to review pending member holiday requests and approve or reject them (with optional remarks). Approved holidays update attendance to `Approved leave`.
-  - **Actors**: Owner, Trainer.
-  - **Expected Outcome**: Member sees updated request status and receives confirmation (and WhatsApp confirmation when enabled).
-  - **Acceptance Criteria**: Approving a holiday marks the requested date(s) as `Approved leave` and triggers schedule adjustment review.
+- **FR-ATT-003 — Trainer Holiday Review and Approval on Private Website** `[CONFIRMED]`
+  - **Description**: Trainers must be able to review pending member WhatsApp holiday requests on the private management website and approve or reject them (with optional remarks). Approved holidays update attendance to `Approved leave` and send a confirmation message to the member via WhatsApp.
+  - **Actors**: Owner, Trainer (via website).
+  - **Expected Outcome**: Member receives decision confirmation via WhatsApp and attendance updates accurately.
+  - **Acceptance Criteria**: Approving a holiday marks the requested date(s) as `Approved leave`, triggers schedule adjustment review, and dispatches a WhatsApp confirmation.
 
 - **FR-ATT-004 — Missed Workout Detection and Schedule Adjustment Suggestions** `[CONFIRMED]`
   - **Description**: When a member takes one or more approved holidays, the system must identify missed workout sessions and suggest suitable schedule adjustments (such as shifting upcoming workout days or resuming the missed split) while respecting muscle recovery intervals and trainer-defined scheduling rules.
-  - **Actors**: System, Trainer.
-  - **Expected Outcome**: Trainer is presented with a proposed adjusted schedule rather than silently dropping or double-booking heavy muscle groups.
+  - **Actors**: System, Trainer (via website).
+  - **Expected Outcome**: Trainer is presented with a proposed adjusted schedule on the website rather than silently dropping or double-booking heavy muscle groups.
   - **Acceptance Criteria**: Suggested schedule avoids violating configured rest/recovery constraints and clearly shows which workout day is scheduled next.
 
-- **FR-ATT-005 — Trainer Final Authority on Schedule Changes** `[CONFIRMED]`
-  - **Description**: The trainer must approve, modify, or reject suggested schedule adjustments before they take effect. Once approved, the member's personal page displays the updated schedule and which workout should be performed next.
-  - **Actors**: Owner, Trainer, Member (view).
-  - **Expected Outcome**: Schedule changes are trainer-verified and clearly communicated to the member.
-  - **Acceptance Criteria**: Member personal page reflects the updated next workout only after trainer approval.
+- **FR-ATT-005 — Trainer Final Authority on Schedule Changes & WhatsApp Delivery** `[CONFIRMED]`
+  - **Description**: The trainer must approve, modify, or reject suggested schedule adjustments on the private website before they take effect. Once approved, the revised workout schedule and updated "next workout" details must be sent directly to the member through WhatsApp.
+  - **Actors**: Owner, Trainer (via website); Member (receives via WhatsApp).
+  - **Expected Outcome**: Schedule changes are trainer-verified and clearly communicated to the member via WhatsApp.
+  - **Acceptance Criteria**: Revised schedule is dispatched via WhatsApp only after explicit trainer approval on the website.
 
 ### 11.7 Workout Performance Tracking and Estimated Calories (`FR-LOG`)
 
-- **FR-LOG-001 — Daily Assigned Workout Display on Member Personal Page** `[CONFIRMED]`
-  - **Description**: Members must be able to view their assigned workout for the current day on their personal page, showing each exercise's name, demonstration photo/video, assigned sets, assigned repetitions, recommended weight (where applicable), rest duration, and instructions.
-  - **Actors**: Member.
-  - **Expected Outcome**: Member has clear instructions and media guidance for the day's session.
-  - **Acceptance Criteria**: Opening the daily workout displays all scheduled exercises in order; scheduled rest days clearly show a rest-day notice.
+- **FR-LOG-001 — Daily Assigned Workout Delivery via WhatsApp** `[CONFIRMED]`
+  - **Description**: Members must receive their assigned workout for the current day via WhatsApp, showing each exercise's name, demonstration photo/video (or demonstration link per `PC-015`), assigned sets, assigned repetitions, recommended weight (where applicable), rest duration, and instructions.
+  - **Actors**: System (sends via WhatsApp), Member (receives on WhatsApp).
+  - **Expected Outcome**: Member has clear instructions and media guidance for the day's session directly in WhatsApp without visiting any website.
+  - **Acceptance Criteria**: Daily workout message includes all scheduled exercises in order; scheduled rest days or approved holidays send an appropriate rest/holiday notice rather than an active workout checklist.
 
-- **FR-LOG-002 — Explicit Per-Set Completion Checklist** `[CONFIRMED]`
-  - **Description**: Members must be able to tick each individual set as completed or mark it skipped/not completed. The system must never mark sets or workouts as completed automatically simply because the member opened the workout page.
-  - **Actors**: Member.
-  - **Expected Outcome**: Accurate set-by-set completion tracking.
-  - **Acceptance Criteria**: Opening a workout page records 0 completed sets until the member explicitly ticks one or more sets and saves/submits.
+- **FR-LOG-002 — Workout & Set Completion Reporting via WhatsApp** `[CONFIRMED]`
+  - **Description**: Members must be able to respond via WhatsApp (using WhatsApp interactive buttons, lists, or structured multi-step conversational replies where supported) to report exercise completed, set completed, set skipped/incomplete, or workout finished. The system must never mark sets or workouts as completed automatically simply because an outgoing workout message was delivered or read.
+  - **Actors**: Member (via WhatsApp), System.
+  - **Expected Outcome**: Accurate set-by-set completion tracking saved in the database and visible to trainers on the private website.
+  - **Acceptance Criteria**: Delivering or reading a WhatsApp workout message records 0 completed sets until the member explicitly submits completion responses and the system validates them.
 
-- **FR-LOG-003 — Actual Weight, Repetitions, Duration, and Difficulty Logging** `[CONFIRMED]`
-  - **Description**: For each set or exercise, members must be able to enter actual repetitions completed, actual weight lifted, workout duration, completion/skipped status, and optional difficulty feedback.
-  - **Actors**: Member (and Trainer when logging/correcting on member's behalf).
-  - **Expected Outcome**: Granular actual performance data is stored alongside the assigned targets.
-  - **Acceptance Criteria**: Entered actuals persist with timestamp and associate with the exact assigned exercise and plan version.
+- **FR-LOG-003 — Actual Weight, Repetitions, Duration, and Difficulty Reporting via WhatsApp** `[CONFIRMED]`
+  - **Description**: Through two-way WhatsApp conversation (or interactive/structured replies), members must be able to report actual repetitions completed, actual weight lifted, workout duration, completion/skipped status, and optional difficulty feedback. Authorised trainers may also record or correct logs on the private website. If a member submits incomplete or invalid values, the system must ask for clarification rather than saving bad records.
+  - **Actors**: Member (via WhatsApp), Trainer (reviews/logs on website).
+  - **Expected Outcome**: Validated actual performance data is stored alongside the assigned targets and surfaced in the trainer's submission view.
+  - **Acceptance Criteria**: Validated actuals persist with timestamp and associate with the exact assigned exercise and plan version; invalid/incomplete replies prompt clarification before saving.
 
 - **FR-LOG-004 — Workout Completion Metrics** `[CONFIRMED]`
-  - **Description**: The management dashboard (and member summary) must calculate and display total assigned sets, total completed sets, incomplete sets, workout completion percentage, and exercise-wise performance history.
-  - **Actors**: Owner, Trainer, Member.
+  - **Description**: The private management website dashboard must calculate and display total assigned sets, total completed sets, incomplete sets, workout completion percentage, and exercise-wise performance history.
+  - **Actors**: Owner, Trainer (via website).
   - **Expected Outcome**: Trainers can immediately assess workout adherence per session and over time.
-  - **Acceptance Criteria**: If 12 sets are assigned and 9 are ticked completed, dashboard displays 12 assigned, 9 completed, 3 incomplete, and 75% completion.
+  - **Acceptance Criteria**: If 12 sets are assigned and 9 are reported completed via WhatsApp, the website dashboard displays 12 assigned, 9 completed, 3 incomplete, and 75% completion.
 
 - **FR-LOG-005 — Estimated Calories Burned Calculation** `[CONFIRMED]`
-  - **Description**: After workout completion, the system must calculate and display estimated calories burned for the workout and aggregate monthly estimated calories on dashboards and reports. This value must always be explicitly labelled as an **estimate**, not an exact measurement.
-  - **Actors**: System, Member, Trainer, Owner.
+  - **Description**: After workout completion data is recorded, the system must calculate estimated calories burned for the workout and aggregate monthly estimated calories on the private management website, post-workout WhatsApp summaries (where configured), and monthly PDF reports. This value must always be explicitly labelled as an **estimate**, not an exact measurement.
+  - **Actors**: System, Trainer, Owner (view on website), Member (receives in WhatsApp/PDF summaries).
   - **Expected Outcome**: Transparent approximate calorie expenditure visibility based on current body weight, workout type, workout duration, estimated exercise intensity, and available activity data.
   - **Proposed Calculation Method & Assumptions (`PROPOSED` — exact coefficients `PENDING` `PC-022`)**:
     - Formula basis: $\text{Estimated Calories} \approx \text{MET}_{\text{workout/intensity}} \times \text{Current Weight (kg)} \times \text{Duration (hours)}$ (or equivalent exercise-group MET table), adjusted if partial set completion is recorded.
@@ -431,33 +433,33 @@ To satisfy both the original privacy model and the newly introduced member inter
 
 ### 11.9 Weight, Measurements, and Progress Photographs (`FR-WGT`, `FR-PRO`)
 
-- **FR-WGT-001 — Body Weight Tracking with Source Distinction** `[CONFIRMED]`
-  - **Description**: Members (via personal page) and trainers (via dashboard) must be able to record body weight entries storing Member ID, recorded weight, date and time, and entry source (`Member` or `Trainer-Verified`).
-  - **Actors**: Member, Trainer, Owner.
-  - **Expected Outcome**: Clear separation between self-reported member readings and trainer-verified gym weigh-ins.
-  - **Acceptance Criteria**: Every weight entry displays its source tag (`Member-Entered` vs. `Trainer-Verified`) and timestamp.
+- **FR-WGT-001 — Body Weight Submission via WhatsApp & Trainer Entry** `[CONFIRMED]`
+  - **Description**: Members must be able to submit their current body weight through WhatsApp (e.g., `"Today's weight 78.5 kg"` or a structured WhatsApp interaction where free-text parsing is not reliable). The system must identify the member, extract and validate the weight value, request confirmation if necessary, save the entry with Member ID, recorded weight, date and time, and entry source (`Member-WhatsApp`), and send a WhatsApp confirmation. Trainers can also record `Trainer-Verified` weight entries on the private website.
+  - **Actors**: Member (via WhatsApp), Trainer, Owner (via website).
+  - **Expected Outcome**: Clear separation between member WhatsApp submissions and trainer-verified gym weigh-ins.
+  - **Acceptance Criteria**: Every weight entry displays its source tag (`Member-WhatsApp` vs. `Trainer-Verified`) and timestamp; invalid weights prompt WhatsApp clarification instead of saving.
 
 - **FR-WGT-002 — Weight History and Progress Graph** `[CONFIRMED]`
-  - **Description**: The system must display starting weight, current weight, net weight change, weekly and monthly weight history, and a visual weight progress chart.
-  - **Actors**: Owner, Trainer, Member (own data).
+  - **Description**: The private website must display starting weight, current weight, net weight change, weekly and monthly weight history, and a visual weight progress chart for Owner and Trainer review (with summaries included in monthly PDF reports sent via WhatsApp).
+  - **Actors**: Owner, Trainer (via website).
   - **Expected Outcome**: Clear visual tracking of weight trajectory relative to fitness goal.
-  - **Acceptance Criteria**: Weight chart accurately plots chronological readings and distinguishes or labels entry sources.
+  - **Acceptance Criteria**: Weight chart accurately plots chronological readings and distinguishes entry sources.
 
-- **FR-PRO-001 — Monthly Progress Photographs Upload** `[CONFIRMED]`
-  - **Description**: Trainers/Owner must be able to upload and associate three monthly photographs per member—**Front**, **Side**, and **Back**—tagged with member ID and target month/year.
-  - **Actors**: Owner, Trainer.
-  - **Expected Outcome**: Organised monthly visual archive stored privately.
-  - **Acceptance Criteria**: Each month slot supports Front, Side, and Back photos; photos are stored in private cloud storage and inaccessible via unauthenticated public URLs.
+- **FR-PRO-001 — Monthly Progress Photographs Submission via WhatsApp & Trainer Upload** `[CONFIRMED]`
+  - **Description**: Members must send their monthly progress photographs (**Front**, **Side**, and **Back**) directly to the gym's registered WhatsApp Business number (never through a website upload). The system must identify the member, store received images privately, and associate them with `Member ID`, `Month`, `Photograph type (Front, Side, or Back)`, `Upload date`, and `Review status`. If the photograph type is unclear, the system must ask the member via WhatsApp to specify Front, Side, or Back. Authorised trainers must also be able to review received photos on the private website, correct their classification when necessary, and manually upload photographs on behalf of a member when required.
+  - **Actors**: Member (sends via WhatsApp), Trainer, Owner (reviews/reclassifies/uploads on website).
+  - **Expected Outcome**: Organised monthly visual archive stored privately without overwriting prior months.
+  - **Acceptance Criteria**: Incoming WhatsApp photos link to the sender's member record and target month; unclear types trigger a classification prompt; trainers see pending photos in a website review queue and can reclassify or manually upload Front/Side/Back sets.
 
 - **FR-PRO-002 — Historical Photo Preservation and Side-by-Side Comparison** `[CONFIRMED]`
-  - **Description**: The system must preserve all monthly photographs historically and provide a side-by-side comparison view allowing authorised users (and the member if enabled) to select any two different months and compare Front, Side, and Back angles.
-  - **Actors**: Owner, Trainer, Member (own photos only, if enabled).
+  - **Description**: The system must preserve all monthly photographs historically and provide a private side-by-side comparison view on the management website allowing the Owner and Authorised Trainers to select any two different months and compare Front, Side, and Back angles.
+  - **Actors**: Owner, Trainer (via website).
   - **Expected Outcome**: Visual comparison between any two recorded months (e.g., Month 1 vs. Month 4).
-  - **Acceptance Criteria**: Selecting Month A and Month B renders aligned Front/Side/Back comparisons without overwriting older sets.
+  - **Acceptance Criteria**: Selecting Month A and Month B renders aligned Front/Side/Back comparisons without overwriting older sets; member photos are never publicly exposed.
 
 - **FR-PRO-003 — Monthly Body Measurement Tracking** `[CONFIRMED]`
-  - **Description**: Trainers/Owner must be able to record monthly body measurements including Weight, Waist, Chest, Arms, Thighs, and configurable additional measurements required by the gym, displaying historical tables, month-to-month deltas, and trend graphs.
-  - **Actors**: Owner, Trainer, Member (own view if enabled).
+  - **Description**: Trainers/Owner must be able to record monthly body measurements on the private website including Weight, Waist, Chest, Arms, Thighs, and configurable additional measurements required by the gym, displaying historical tables, month-to-month deltas, and trend graphs.
+  - **Actors**: Owner, Trainer (via website).
   - **Expected Outcome**: Quantitative measurement tracking alongside photo comparisons.
   - **Acceptance Criteria**: Measurement updates create a new dated monthly record; delta calculations display `+`/`-` changes between consecutive or selected months.
 
@@ -491,46 +493,76 @@ To satisfy both the original privacy model and the newly introduced member inter
 
 - **FR-REP-004 — Monthly PDF Progress Report Generation** `[CONFIRMED]`
   - **Description**: The system must generate a downloadable PDF report containing all 12 required sections: (1) Member information, (2) Starting and current weight, (3) Weight changes, (4) Body measurement comparisons, (5) Previous and current photographs (where available/consented), (6) Attendance summary, (7) Holiday summary, (8) Workout completion summary, (9) Strength progression, (10) Estimated calorie information, (11) Trainer's comments, and (12) Suggestions for the next month.
-  - **Actors**: Owner, Trainer, Member (own report if enabled per `PC-011`).
-  - **Expected Outcome**: Clean, print-ready, branded PDF file suitable for downloading and WhatsApp sharing.
+  - **Actors**: Owner, Trainer (generate/download on website), Member (receives directly via WhatsApp).
+  - **Expected Outcome**: Clean, print-ready, branded PDF file suitable for trainer download and direct WhatsApp delivery.
   - **Acceptance Criteria**: Generated PDF renders all 12 sections accurately, handles missing optional data gracefully (e.g., if a photo was not uploaded), and supports Unicode/Marathi text rendering.
 
-- **FR-REP-005 — Report Delivery Approval** `[CONFIRMED]`
-  - **Description**: Monthly PDF reports must only be sent to a member via WhatsApp (or published to the member's personal page, pending `PC-011`) after explicit trainer approval.
-  - **Actors**: Owner, Trainer.
-  - **Expected Outcome**: No unreviewed automated report is dispatched to members.
-  - **Acceptance Criteria**: Share/Send button is restricted to approved reports and logs the dispatch event.
+- **FR-REP-005 — Report Delivery Approval & Direct WhatsApp Dispatch** `[CONFIRMED]`
+  - **Description**: Monthly PDF reports must only be sent to a member via WhatsApp (as a WhatsApp document or an appropriately protected report attachment, without requiring the member to visit the management website) after explicit trainer approval on the website.
+  - **Actors**: Owner, Trainer (via website); Member (receives on WhatsApp).
+  - **Expected Outcome**: No unreviewed automated report is dispatched to members; members read their report directly via WhatsApp.
+  - **Acceptance Criteria**: WhatsApp send action is restricted to approved reports, delivers the document/protected attachment directly in WhatsApp, and logs the dispatch event.
 
-### 11.11 WhatsApp Integration and Messaging (`FR-WA`)
+### 11.11 Two-Way WhatsApp Integration and Messaging (`FR-WA`)
 
 - **FR-WA-001 — Official WhatsApp Business Cloud API Integration** `[CONFIRMED]`
-  - **Description**: The system must integrate with the official WhatsApp Business Cloud API to send approved template and media/link messages to consented active members.
+  - **Description**: The system must integrate with the official WhatsApp Business Cloud API for **both outgoing and incoming** communication, using credentials controlled by the Gym Owner and subject to Meta Business verification, approved template requirements, messaging windows, opt-in consent, and applicable charges.
   - **Actors**: System, Owner, Trainer.
-  - **Expected Outcome**: Reliable, policy-compliant WhatsApp communication channel.
-  - **Acceptance Criteria**: Messages use approved templates/endpoints, respect opt-in consent, and authenticate securely via platform credentials.
+  - **Expected Outcome**: Reliable, policy-compliant two-way WhatsApp communication channel.
+  - **Acceptance Criteria**: Outgoing messages respect 24-hour session windows and approved templates; incoming webhooks authenticate signatures securely under Owner-controlled credentials.
 
-- **FR-WA-002 — Supported WhatsApp Message Types** `[CONFIRMED]`
-  - **Description**: The system must support sending: daily workout messages, daily diet messages, exercise photographs/videos or secure demonstration links (`PC-015`), updated workout notifications, holiday confirmations, monthly photo upload reminders, monthly progress summaries, and monthly PDF report attachments or secure links (`PC-016`).
+- **FR-WA-002 — Supported Outgoing WhatsApp Message Types** `[CONFIRMED]`
+  - **Description**: The system must support sending: daily workout messages, daily diet messages, exercise photographs/videos or public demonstration links (`PC-015`), updated workout notifications, holiday confirmations, monthly photo upload reminders, monthly progress summaries, monthly PDF report documents/protected attachments (`PC-016`), and interactive/clarification replies during active member conversations.
   - **Actors**: System (automated), Trainer/Owner (manual trigger/approval).
-  - **Expected Outcome**: Members receive timely, structured guidance directly on WhatsApp.
-  - **Acceptance Criteria**: Each message type is selectable, auditable, and linked to the corresponding member record.
+  - **Expected Outcome**: Members receive timely, structured guidance and report deliverables directly on WhatsApp.
+  - **Acceptance Criteria**: Each message type is selectable, auditable, and linked to the corresponding member record without directing members to any website login or portal.
 
 - **FR-WA-003 — Scheduling, Time Zone, Consent, and Duplicate Prevention** `[CONFIRMED]`
-  - **Description**: Scheduled messages must run according to the member's active plan, configured gym/member time zone, and WhatsApp consent status, while preventing duplicate dispatches for the same schedule window.
+  - **Description**: Scheduled outgoing messages must run according to the member's active plan, configured gym/member time zone, and WhatsApp opt-in/opt-out consent status, while preventing duplicate dispatches for the same schedule window.
   - **Actors**: System, Owner.
   - **Expected Outcome**: Members receive exactly one scheduled message per intended slot only if opted in and active.
   - **Acceptance Criteria**: Re-running a scheduler job within the same day/window does not send duplicate daily workout or diet messages.
 
 - **FR-WA-004 — Messaging History and Failed Delivery Retry** `[CONFIRMED]`
-  - **Description**: The system must maintain a searchable messaging history recording Member, Message Type, Date/Time, Delivery Status (`Queued`, `Sent`, `Delivered`, `Read`, `Failed`), and Failure Details (where returned by the API), and provide a manual/controlled retry facility for failed messages.
-  - **Actors**: Owner, Trainer.
+  - **Description**: The system must maintain a searchable messaging history recording both **incoming and outgoing** messages—including Member, Direction (`Inbound` / `Outbound`), Message Type, Date/Time, Delivery/Processing Status (`Queued`, `Sent`, `Delivered`, `Read`, `Failed`, `Received`, `Processed`, `Needs Clarification`), and Failure Details (where returned by the API)—and provide a manual/controlled retry facility for failed outbound messages.
+  - **Actors**: Owner, Trainer (via website).
   - **Expected Outcome**: Full visibility into communication reliability and recovery from transient errors.
   - **Acceptance Criteria**: Failed messages display API error details and offer a "Retry" action that logs a new attempt without creating ghost duplicates on success.
+
+- **FR-WA-005 — Incoming WhatsApp Webhook, Media Ingestion & Duplicate Protection** `[CONFIRMED]`
+  - **Description**: The system must receive and process incoming WhatsApp text messages, interactive button/list selections, and media messages (progress photographs) via official WhatsApp Business Platform webhooks, store downloaded member media in private cloud object storage, and prevent duplicate processing using unique platform message IDs.
+  - **Actors**: System (automated webhook handler).
+  - **Expected Outcome**: Reliable, idempotent capture of member replies and media without double-recording workouts, weights, holidays, or photos.
+  - **Acceptance Criteria**: Re-delivery of an identical webhook `message_id` is detected and ignored cleanly; member media is saved privately with zero public exposure.
+
+- **FR-WA-006 — Member Identification via Verified WhatsApp Number** `[CONFIRMED]`
+  - **Description**: Upon receiving an incoming WhatsApp message, the system must match the verified sender phone number against registered active gym members before processing any workout, holiday, weight, or photo action.
+  - **Actors**: System.
+  - **Expected Outcome**: Incoming submissions map accurately to the correct member record; unrecognised or inactive numbers cannot alter member data.
+  - **Acceptance Criteria**: Registered active numbers resolve to exact `member_id`; unrecognised or deactivated numbers are logged safely and handled according to policy (`PC-024`) without corrupting database records.
+
+- **FR-WA-007 — Incoming Message Validation & Multi-Step Clarification** `[CONFIRMED]`
+  - **Description**: The system must validate all incoming member data (holiday dates, set completion details, actual weights/reps, current body weight, and photo Front/Side/Back classification) before updating core records. It may use multi-step conversations, WhatsApp interactive buttons/lists (where supported by the platform), or structured text replies, and must ask the member for clarification if input is incomplete, ambiguous, or invalid rather than saving corrupt records.
+  - **Actors**: System, Member (via WhatsApp).
+  - **Expected Outcome**: High data integrity for member-submitted information without requiring website forms.
+  - **Acceptance Criteria**: Incomplete/invalid replies (e.g., missing holiday date, ambiguous photo angle, out-of-range body weight) trigger a clear WhatsApp clarification prompt instead of committing invalid database values.
+
+- **FR-WA-008 — Trainer Review View for Member WhatsApp Submissions** `[CONFIRMED]`
+  - **Description**: The private management website must provide trainers and the owner with dedicated views/queues to inspect all member-submitted information received via WhatsApp—including holiday requests, reported workout sets/weights/reps, body weight entries, and received progress photographs (with ability to review and reclassify Front/Side/Back tags)—alongside full incoming/outgoing conversation logs.
+  - **Actors**: Owner, Trainer (via website).
+  - **Expected Outcome**: Complete trainer visibility and governance over all member-submitted WhatsApp data.
+  - **Acceptance Criteria**: Every validated member WhatsApp submission appears promptly in the corresponding member profile and trainer review queue on the website.
+
+- **FR-WA-009 — WhatsApp Platform Constraints & Owner Credential Control** `[CONFIRMED]`
+  - **Description**: The system must record and isolate WhatsApp Business Account credentials under Gym Owner control (`MOD-29`), adhere to official Meta messaging windows (24-hour customer service window vs. pre-approved templates), and document interactive message/media constraints as platform dependencies rather than promising unsupported capabilities.
+  - **Actors**: Owner, System.
+  - **Expected Outcome**: Compliant, owner-governed WhatsApp integration with transparent platform boundaries.
+  - **Acceptance Criteria**: Only the Owner role can view/update WABA credentials on the website; outbound messages outside the 24-hour reply window strictly use approved Meta templates.
 
 ### 11.12 Settings and Audit (`FR-SET`)
 
 - **FR-SET-001 — Application and WhatsApp Settings Management** `[CONFIRMED]`
-  - **Description**: The Owner must be able to configure gym profile details, default scheduling/recovery rules, measurement custom fields, WhatsApp schedule preferences, and feature/visibility toggles (e.g., member diet/report visibility once confirmed).
+  - **Description**: The Owner must be able to configure gym profile details, default scheduling/recovery rules, measurement custom fields, WhatsApp Business API credentials, outgoing schedule preferences, and two-way WhatsApp conversation/validation settings on the private website.
   - **Actors**: Owner.
   - **Expected Outcome**: Centralised operational control without code changes.
   - **Acceptance Criteria**: Settings changes persist and apply cleanly to subsequent operations.
@@ -548,13 +580,13 @@ To satisfy both the original privacy model and the newly introduced member inter
 | ID | Category | Classification | Requirement Description |
 |---|---|---|---|
 | **NFR-SEC-001** | Security | CONFIRMED / PROPOSED | **Secure Authentication**: Passwords/credentials for Owner and Trainers must be hashed using industry-standard algorithms (e.g., bcrypt/Argon2 `PROPOSED`) and transmitted strictly over HTTPS/TLS. Sessions/tokens must have expiration and secure revocation. |
-| **NFR-SEC-002** | Security | CONFIRMED | **Role-Based Access & Data Isolation**: Every server endpoint and media request must validate user identity, role, and member-level ownership so members can never view other members or access administrative views. |
-| **NFR-SEC-003** | Privacy & Security | CONFIRMED | **Private Photo & Video Storage**: Member progress photographs, health records, and private reports must be stored in private cloud object storage and accessed only via short-lived signed URLs or authenticated backend proxies. Public directory listing or unauthenticated URLs are prohibited. |
+| **NFR-SEC-002** | Security | CONFIRMED | **Role-Based Access & Website Boundary**: Every website route, API endpoint, and media request must validate authenticated Owner or Trainer identity and role permissions. Gym members have zero website accounts, passwords, or web access. |
+| **NFR-SEC-003** | Privacy & Security | CONFIRMED | **Private Photo & Video Storage**: Member progress photographs (including media received via WhatsApp), health records, and private PDF reports must be stored in private cloud object storage and accessed on the website only via short-lived signed URLs or authenticated backend proxies. Public directory listing or unauthenticated URLs are prohibited. |
 | **NFR-SEC-004** | Compliance / Ethics | CONFIRMED | **Consent & Medical Disclaimers**: WhatsApp messaging and sensitive health/photo recording require explicit consent flags. Calorie values must be marked as estimates, and the UI/PDFs must avoid diagnostic or medical cure claims. |
 | **NFR-SEC-005** | Auditability | PROPOSED | **Audit Trail & Soft Deactivation**: Critical modifications must be logged with user and timestamp; accounts must be deactivated rather than hard-deleted to preserve historical integrity. |
 | **NFR-REL-001** | Reliability | CONFIRMED / PROPOSED | **Database Backup & Recovery**: Automated scheduled database backups and media storage redundancy must be configured so historical records and photos can be restored in case of failure. Specific RPO/RTO targets are `PENDING` clarification (`PC-021`). |
 | **NFR-REL-002** | Reliability | CONFIRMED | **External API Resilience**: WhatsApp Business Cloud API outages or rate limits must be caught gracefully, logged with failure reasons, and queued for safe retry without crashing core gym dashboard workflows. |
-| **NFR-USE-001** | Usability | CONFIRMED | **Responsive Interface**: The management dashboard must work smoothly on desktop and tablet screens used daily by trainers, while the member personal page must be mobile-first and easy to operate on smartphones with one hand during workouts. |
+| **NFR-USE-001** | Usability | CONFIRMED | **Responsive Private Website & Clear WhatsApp UX**: The private management website must work smoothly on desktop and tablet screens (and responsive mobile browsers) used daily by the Owner and Trainers, while member interactions via WhatsApp must use concise, mobile-friendly interactive or structured messages. |
 | **NFR-USE-002** | Usability / I18n | CONFIRMED | **Multilingual / Unicode Support**: All text inputs, database fields, WhatsApp templates, and PDF report generators must fully support UTF-8 including Marathi (Devanagari script) and English text. |
 | **NFR-PER-001** | Performance | PENDING (`PC-001`, `PC-021`) | **Response Times & Capacity**: Page loads and media previews must be fast enough for daily gym-floor usage; concrete concurrency and latency targets depend on member/trainer counts (`PC-001`, `PC-002`) and hosting tier (`PC-021`). |
 | **NFR-MNT-001** | Maintainability | PROPOSED | **Code Quality & Version Control**: Source code must be managed in Git/GitHub with clear modular separation between frontend, backend API, database schema, and WhatsApp worker services. |
@@ -575,38 +607,39 @@ To satisfy both the original privacy model and the newly introduced member inter
 8. **Attendance & Holiday Requests**: Daily attendance entries (`Present`, `Absent`, `Approved leave`, `Scheduled rest day`), member holiday requests, approval metadata, and trainer-approved schedule adjustments.
 9. **Workout Performance Logs**: Session date, workout plan version, per-set completion ticks, actual reps, actual weight, workout duration, difficulty feedback, estimated calories burned.
 10. **Strength Progression Suggestions**: Generated suggestions, supporting metrics, trainer decision (`Pending`, `Approved`, `Modified`, `Rejected`), decision timestamp.
-11. **Body Metrics & Progress Photos**: Timestamped weight entries (with `Member` vs. `Trainer-Verified` source), monthly measurements (Weight, Waist, Chest, Arms, Thighs, custom fields), and monthly Front/Side/Back private photo references.
+11. **Body Metrics & Progress Photos**: Timestamped weight entries (with `Member-WhatsApp` vs. `Trainer-Verified` source), monthly measurements (Weight, Waist, Chest, Arms, Thighs, custom fields), and monthly Front/Side/Back private photo references (storing Member ID, Month, Photo Type, Upload Date, and Trainer Review Status).
 12. **Monthly Analyses & PDF Reports**: Monthly compiled stats, draft/edited observations, trainer comments, next-month suggestions, approval status, generated PDF reference.
-13. **WhatsApp Message Logs**: Recipient member, message type, template/payload reference, scheduled/sent timestamp, delivery status, error code/details, retry count.
+13. **Two-Way WhatsApp Message Logs & Conversation State**: Recipient/sender member, direction (`Inbound` / `Outbound`), message type, template/payload reference, platform message ID (for duplicate protection), scheduled/sent/received timestamp, delivery/processing status, error code/details, retry count, and active multi-step conversation state.
 
 ---
 
 ## 14. Access and Permission Requirements
 
 **CONFIRMED**:
-- Only the **Owner** can create/deactivate Trainer accounts, manage global application settings, and configure WhatsApp platform settings.
-- **Trainers** can access the management dashboard only while active; member visibility across all members vs. assigned members is `PENDING` (`PC-003`), and exercise/template editing rights are configurable by the Owner.
-- **Members** can access only their own restricted personal page via the confirmed authentication method (`PC-009`).
-- **Explicit Member Prohibitions**: Members must be technically blocked from viewing owner/trainer dashboards, viewing any other member's profile/photos/data, viewing or modifying common workout/diet templates, editing official trainer observations, or self-approving progression recommendations.
+- **Single Private Website Only**: The website is exclusively for the **Gym Owner** and **Authorised Trainers**.
+- Only the **Owner** can create/deactivate Trainer accounts, manage global application settings, and manage WhatsApp Business account settings and credentials.
+- **Trainers** can access the private management website only while active; member visibility across all members vs. assigned members is `PENDING` (`PC-003`), and exercise/template editing rights are configurable by the Owner.
+- **Explicit Member Website Prohibition**: Gym members **never** receive website accounts, login credentials, dashboards, or personal web pages. Members interact solely via WhatsApp using their registered and verified WhatsApp mobile number (`FR-WA-006`).
 
 ---
 
 ## 15. WhatsApp Integration Requirements
 
-**CONFIRMED / PENDING (`PC-012` to `PC-016`)**:
-- Must use the **official WhatsApp Business Cloud API** (subject to Meta Business verification, template approval, opt-in consent, and Meta/BSP messaging charges).
-- Must capture explicit member opt-in consent prior to automated dispatch.
-- Must support automated scheduled dispatches (daily workout, daily diet, monthly photo reminders) and event/trainer-triggered messages (holiday confirmations, updated workout notifications, monthly summaries/PDF links).
-- Must enforce gym/member time zone alignment, prevent duplicate sends, log full delivery statuses via webhook updates, and allow manual retry for failed deliveries.
-- Template approval lead times, message language(s) (`PC-013`), preferred send times (`PC-014`), video format (`PC-015`: direct media vs. secure link), and report delivery format (`PC-016`: PDF attachment vs. secure link) require confirmation.
+**CONFIRMED / PENDING (`PC-012`–`PC-016`, `PC-023`, `PC-024`)**:
+- Must use the **official WhatsApp Business Cloud API** for **two-way** (outgoing and incoming) communication, with credentials controlled by the Gym Owner and subject to Meta Business verification, template approval, opt-in consent, messaging windows, and applicable charges.
+- Must capture explicit member opt-in consent prior to automated dispatch and honour opt-out requests.
+- **Outgoing**: Automated scheduled dispatches (daily workout, daily diet, monthly photo reminders) and event/trainer-triggered messages (exercise demos/public links, holiday confirmations, updated workout schedules, monthly summaries/PDF documents or protected attachments).
+- **Incoming**: Webhook handling for incoming text, interactive replies (buttons/lists where supported), and member progress photographs; verified WhatsApp number matching (`FR-WA-006`); multi-step validation and clarification prompts (`FR-WA-007`); idempotent duplicate message protection (`FR-WA-005`); and private storage for received member media (`NFR-SEC-003`).
+- Must enforce gym/member time zone alignment, maintain complete incoming and outgoing message history, log delivery failures, support safe retries, and surface all validated member submissions to trainers on the private website (`FR-WA-008`).
+- Platform constraints—such as interactive button/list limits, 24-hour customer service window vs. approved template rules, and media file size limits—are documented as implementation dependencies (`FR-WA-009`).
 
 ---
 
 ## 16. Photo and Video Management Requirements
 
 **CONFIRMED / PENDING (`PC-005`)**:
-- **Exercise Demonstration Media**: Stored once centrally in private/controlled cloud storage and reused across templates, custom plans, beginner programmes, member personal pages, and WhatsApp links/messages. Content source (gym-supplied vs. curated third-party/stock) is `PENDING` (`PC-005`).
-- **Member Progress Photographs**: Strictly private (Front, Side, Back per month). Stored in private cloud object storage with no public URLs, served exclusively via authenticated/time-limited signed access to authorised dashboard users and the owning member (if enabled). Historical monthly sets are never overwritten.
+- **Exercise Demonstration Media**: Stored once centrally and reused across templates, custom plans, beginner programmes, and WhatsApp demonstrations (sent as WhatsApp media or public demonstration links per `PC-015`—never via a member website login). Content source is `PENDING` (`PC-005`).
+- **Member Progress Photographs**: Strictly private (Front, Side, Back per month). Submitted by members directly via WhatsApp (or uploaded manually by trainers on the website), ingested into private cloud object storage with no public URLs, associated with Member ID, Month, Photo Type, Upload Date, and Review Status, and viewable/comparable exclusively by the Owner and Authorised Trainers on the private website (plus included in approved monthly PDF reports delivered via WhatsApp). Historical monthly sets are never overwritten.
 
 ---
 
@@ -615,8 +648,8 @@ To satisfy both the original privacy model and the newly introduced member inter
 **CONFIRMED**:
 - Member photographs, body measurements, and health records are classified as **Sensitive Personal Data**.
 - Explicit consent must be recorded for WhatsApp communication and health/photo tracking.
-- Access to a member's personal page and WhatsApp notifications must be immediately revocable via member deactivation.
-- No personal progress photograph may ever be published publicly or exposed to other members.
+- Access to automated WhatsApp dispatches and active incoming submission processing is immediately revocable via member deactivation (`FR-AUTH-005`), while trainer website access is revocable via trainer deactivation.
+- No personal progress photograph may ever be published publicly, exposed on an unauthenticated URL, or sent to other members.
 - The system must include clear non-medical disclaimers on health notes, diet plans, and calorie estimates, ensuring no automated medical diagnosis or treatment claims are made.
 - Audit trails (`PROPOSED`) and regular encrypted backups (`FR-SET-002`, `NFR-REL-001`) protect data integrity and accountability.
 
@@ -624,8 +657,8 @@ To satisfy both the original privacy model and the newly introduced member inter
 
 ## 18. Performance and Reliability Requirements
 
-- **CONFIRMED**: Suitable for daily, responsive usage by gym trainers on the gym floor and by members on mobile devices.
-- **PROPOSED**: Image compression/optimisation for thumbnails and lazy-loading for photo comparison views and exercise videos to keep mobile pages responsive on cellular networks.
+- **CONFIRMED**: Suitable for daily, responsive usage by the Owner and Trainers on the private website and timely two-way WhatsApp message processing for members.
+- **PROPOSED**: Image compression/optimisation for website thumbnails, asynchronous queue processing for incoming WhatsApp media ingestion and outbound scheduled batches, and idempotent webhook handling.
 - **PENDING (`PC-001`, `PC-002`, `PC-021`)**: Concrete concurrent user targets, total storage quotas for videos/photos, uptime SLA, and backup retention policies are pending owner confirmation on gym scale and hosting budget.
 
 ---
@@ -633,9 +666,8 @@ To satisfy both the original privacy model and the newly introduced member inter
 ## 19. Reporting Requirements
 
 **CONFIRMED**:
-- **On-Screen Dashboards & Graphs**: Weight progress graph, measurement comparison views, attendance/consistency breakdowns, exercise-wise strength progression history, and workout completion percentage views.
-- **Monthly PDF Progress Report**: Downloadable, trainer-approved PDF containing all 12 required sections (Section 11.10, `FR-REP-004`), distinguishing recorded factual measurements from trainer observations and marking calorie metrics as estimates.
-- **WhatsApp Delivery**: Shareable via WhatsApp only after trainer approval.
+- **On-Screen Website Dashboards & Graphs (Owner & Trainers Only)**: Weight progress graph, measurement comparison views, attendance/consistency breakdowns, exercise-wise strength progression history, workout completion percentage views, and incoming WhatsApp submission summaries.
+- **Monthly PDF Progress Report**: Downloadable by Owner/Trainers on the website and delivered directly to the member via WhatsApp (as a document or appropriately protected attachment) only after trainer approval. Contains all 12 required sections (Section 11.10, `FR-REP-004`), distinguishes recorded factual measurements from trainer observations, and marks calorie metrics as estimates.
 
 ---
 
@@ -643,9 +675,9 @@ To satisfy both the original privacy model and the newly introduced member inter
 
 **PROPOSED**:
 1. **A-001**: The gym owner or authorised gym staff will supply or approve all workout templates, 15-day beginner routines, diet plans, and exercise safety instructions (`PC-006`, `PC-007`). Software developers are not responsible for authoring medically or professionally validated nutrition or training programmes.
-2. **A-002**: The gym has (or will obtain) an active Meta Business / WhatsApp Business Platform account, phone number, and payment method for official WhatsApp Cloud API charges (`PC-012`).
-3. **A-003**: Trainers and the Owner have access to smartphones, tablets, or computers with reliable internet connectivity during gym operating hours.
-4. **A-004**: Members have smartphones capable of opening mobile web links and receiving WhatsApp messages.
+2. **A-002**: The gym has (or will obtain) an active Meta Business / WhatsApp Business Platform account, dedicated business phone number, and payment method for official WhatsApp Cloud API charges (`PC-012`), controlled by the Gym Owner.
+3. **A-003**: Trainers and the Owner have access to smartphones, tablets, or computers with reliable internet connectivity during gym operating hours to operate the private management website.
+4. **A-004**: Members have active WhatsApp accounts on smartphones capable of receiving messages/PDFs and sending text replies and progress photographs.
 5. **A-005**: The initial deployment serves a single gym branch unless multi-branch requirements are confirmed (`PC-004`).
 
 ---
@@ -664,10 +696,10 @@ To satisfy both the original privacy model and the newly introduced member inter
 ## 22. Dependencies
 
 **CONFIRMED**:
-1. **Owner Sign-Off on Pending Clarifications (`PC-001`–`PC-022`)**: Required before finalising database schema, authentication mechanism, and UI flows.
+1. **Owner Sign-Off on Pending Clarifications (`PC-001`–`PC-024`)**: Required before finalising database schema, two-way WhatsApp conversation flows, and dashboard UI screens.
 2. **Exercise Demonstration Media (`PC-005`)**: Availability of exercise photos and videos directly affects Exercise Library completion and testing.
 3. **Workout & Diet Content (`PC-006`, `PC-007`, `PC-008`)**: Gym-approved templates (including 6 diet combinations and 15-day beginner schedule) are needed to populate seed templates.
-4. **WhatsApp Business Account & Template Approvals (`PC-012`, `PC-013`)**: Meta verification and template approval timelines are external to the development team.
+4. **WhatsApp Business Account & Template Approvals (`PC-012`, `PC-013`)**: Meta verification, webhook setup, and template approval timelines are external to the development team and directly affect two-way WhatsApp testing.
 5. **Hosting & Cloud Storage Provisioning**: Client/project decision on VPS/cloud hosting and private object storage credentials.
 
 ---
@@ -675,44 +707,47 @@ To satisfy both the original privacy model and the newly introduced member inter
 ## 23. Acceptance Criteria
 
 The Step 1 Requirements and resulting application will be evaluated against the following high-level acceptance criteria (`CONFIRMED` / `PROPOSED`):
-1. **Role Isolation Verified**: Owner, Trainer, and Member permissions enforce strict boundaries; members cannot access dashboard views, common templates, or other members' data.
-2. **Complete Member Lifecycle**: Members can be registered with all required fields, assigned goals/plans, deactivated without data loss, and transitioned smoothly across goals and out of the 15-day beginner programme.
-3. **Template Integrity Preserved**: Customising a member's workout or diet plan never modifies shared templates and preserves historical plan versions.
-4. **Human-in-the-Loop Approvals**: Holiday schedule adjustments, strength progression recommendations, and monthly reports all require explicit trainer approval before becoming active or being dispatched.
-5. **Accurate Tracking & Non-Assumption**: Set completion requires explicit member ticks; planned rest days are never counted as absences; calories are clearly marked as estimates; weight entries distinguish member vs. trainer-verified sources.
-6. **Monthly Analysis & PDF Accuracy**: End-of-month analysis accurately aggregates all 6 dimensions, supports editable observations (including Marathi UTF-8 text), and exports a complete 12-section PDF.
-7. **WhatsApp Compliance & Auditability**: Messages send only to consented active members without duplicates, with complete delivery history and working retry for failed messages.
+1. **Single Private Website & Zero Member Web Access Verified**: Only the Owner and active Authorised Trainers can log in to the website; no member login, website account, or member web interface exists anywhere in the system.
+2. **Two-Way WhatsApp Integration Verified**: Outgoing daily workouts, diets, schedules, holiday confirmations, photo reminders, and monthly PDF reports deliver cleanly, and incoming WhatsApp text, interactive replies, and progress photographs resolve to the verified registered member, validate inputs (asking for clarification when invalid/incomplete), prevent duplicate processing, and surface accurately to trainers on the website.
+3. **Complete Member Lifecycle**: Members can be registered with all required fields, assigned goals/plans, deactivated without data loss, and transitioned smoothly across goals and out of the 15-day beginner programme.
+4. **Template Integrity Preserved**: Customising a member's workout or diet plan never modifies shared templates and preserves historical plan versions.
+5. **Human-in-the-Loop Approvals**: Holiday schedule adjustments, strength progression recommendations, and monthly reports all require explicit trainer approval on the website before taking effect or being sent via WhatsApp.
+6. **Accurate Tracking & Non-Assumption**: Delivering/reading a WhatsApp workout never auto-marks sets complete; planned rest days are never counted as absences; calories are clearly marked as estimates; weight entries distinguish `Member-WhatsApp` vs. `Trainer-Verified` sources; incoming monthly photos preserve history and support trainer classification review.
+7. **Monthly Analysis & PDF Accuracy**: End-of-month analysis accurately aggregates all 6 dimensions, supports editable observations (including Marathi UTF-8 text), and exports a complete 12-section PDF delivered directly via WhatsApp.
+8. **WhatsApp Compliance & Auditability**: Messages send only to consented active members without duplicates, with complete incoming/outgoing history and working retry for failed outbound messages.
 
 ---
 
 ## 24. Pending Clarifications
 
-All unresolved business, operational, and policy questions are logged below. **No answers have been assumed or invented.**
+All unresolved business, operational, and policy questions are logged below, alongside items resolved by the owner's final access architecture clarification. **No answers have been assumed or invented.**
 
 | Clarification ID | Question / Open Item | Why It Matters | Impacted Requirements | Status |
 |---|---|---|---|---|
 | **PC-001** | What is the current and expected number of active gym members? | Determines database sizing, cloud storage capacity, WhatsApp messaging tier/cost, and server sizing. | `NFR-PER-001` | PENDING |
-| **PC-002** | How many trainers will use the dashboard concurrently? | Impacts license/seat planning, concurrent session handling, and trainer assignment UI design. | `FR-AUTH-004`, `NFR-PER-001` | PENDING |
-| **PC-003** | Should trainers be able to view all gym members or only members specifically assigned to them? | Directly controls RBAC query filtering, dashboard visibility, and holiday/progression approval queues. | `FR-AUTH-002`, `FR-MEM-002`, `FR-ATT-003` | PENDING |
+| **PC-002** | How many trainers will use the private website concurrently? | Impacts concurrent session handling and trainer assignment UI design. | `FR-AUTH-004`, `NFR-PER-001` | PENDING |
+| **PC-003** | Should trainers be able to view all gym members or only members specifically assigned to them? | Directly controls RBAC query filtering, dashboard visibility, and holiday/progression/photo review queues. | `FR-AUTH-002`, `FR-MEM-002`, `FR-ATT-003` | PENDING |
 | **PC-004** | Does the gym operate a single branch or multiple branches? | Multi-branch operations require branch-level data isolation, branch settings, and trainer scoping. | `FR-SET-001`, Scope | PENDING |
 | **PC-005** | Who will provide and own the exercise demonstration photographs and videos? | Affects project timeline, storage format/size planning, copyright compliance, and seeding effort. | `FR-EXL-001`, `FR-EXL-002` | PENDING |
 | **PC-006** | Who will supply and approve the standard goal-based workout templates? | Developers require gym-approved templates to populate and validate the workout module. | `FR-WRK-001` | PENDING |
 | **PC-007** | Who will supply and approve the Vegetarian and Non-Vegetarian diet templates? | Developers are not responsible for authoring diet content; approved content is required before testing. | `FR-DIET-001`, `FR-DIET-002` | PENDING |
 | **PC-008** | Should the 15-day beginner programme be a single common plan for all beginners, or have separate versions per fitness goal? | Determines data model structure and assignment workflow for new beginner members. | `FR-WRK-005`, `FR-WRK-006` | PENDING |
-| **PC-009** | How should members authenticate and access their personal page (e.g., mobile OTP login vs. secure personal link)? | Critical security and UX decision affecting login flow, token expiry, and WhatsApp link structure. | `FR-AUTH-003`, `NFR-SEC-001` | PENDING |
-| **PC-010** | Exactly which member-initiated operations require trainer approval (beyond holidays and strength progression)? | Defines approval queues, notifications, and whether weight/health updates or diet requests need sign-off. | `FR-ATT-003`, `FR-STR-003`, `FR-WGT-001` | PENDING |
-| **PC-011** | Should members be able to view and download their own monthly PDF progress reports directly on their personal page? | Controls member personal-page UI permissions and private PDF access endpoints. | `FR-REP-004`, `FR-REP-005` | PENDING |
-| **PC-012** | Is the gym's official WhatsApp Business Account (WABA) and Meta Business verification already set up? | Meta verification and template approvals often take days/weeks and can block WhatsApp testing/launch. | `FR-WA-001` | PENDING |
-| **PC-013** | In which language(s) should WhatsApp messages and monthly observations be sent (English, Marathi, Hindi, or mixed)? | Determines WhatsApp template registration, UI copy, and PDF font embedding requirements. | `FR-WA-001`, `FR-REP-002`, `NFR-USE-002` | PENDING |
+| **PC-009** | *(Resolved by Final Access Clarification)* Previously asked how members authenticate on a website. **Final Owner Decision**: Members never access the website; they are identified solely via their registered WhatsApp number. | Eliminates member web authentication and confirms WhatsApp number matching. | `FR-AUTH-003`, `FR-WA-006` | **RESOLVED** |
+| **PC-010** | Beyond holiday requests and strength progression, which WhatsApp-submitted member updates (e.g., weight edits or workout log corrections) require trainer approval before finalisation? | Defines trainer review queues and automated vs. trainer-verified flags on the website. | `FR-ATT-003`, `FR-STR-003`, `FR-WGT-001` | PENDING |
+| **PC-011** | *(Resolved by Final Access Clarification)* Previously asked if members download monthly PDF reports from a website. **Final Owner Decision**: Members do not access the website; approved PDFs are delivered directly via WhatsApp (`FR-REP-005`). | Confirms direct WhatsApp document/attachment delivery with zero website access. | `FR-REP-004`, `FR-REP-005` | **RESOLVED** |
+| **PC-012** | Is the gym's official WhatsApp Business Account (WABA) and Meta Business verification already set up? | Meta verification, webhook approval, and template approvals often take days/weeks and can block two-way WhatsApp testing/launch. | `FR-WA-001`, `FR-WA-005` | PENDING |
+| **PC-013** | In which language(s) should WhatsApp messages, interactive prompts, and monthly observations be sent (English, Marathi, Hindi, or mixed)? | Determines WhatsApp template registration, conversational parsing rules, and PDF font embedding requirements. | `FR-WA-001`, `FR-WA-007`, `FR-REP-002`, `NFR-USE-002` | PENDING |
 | **PC-014** | What is the preferred sending frequency and time of day for daily workout and diet WhatsApp messages? | Governs scheduler cron windows, time zone logic, and member notification experience. | `FR-WA-003` | PENDING |
-| **PC-015** | Should exercise demonstration videos be sent directly via WhatsApp media or as secure links to the member's page? | Direct video files have WhatsApp size limits and higher messaging/bandwidth costs than secure links. | `FR-WA-002`, `FR-EXL-002` | PENDING |
-| **PC-016** | Should monthly reports be delivered via WhatsApp as direct PDF attachments or as secure download links? | Impacts WhatsApp media template design, file size limits, and authentication flow for links. | `FR-WA-002`, `FR-REP-005` | PENDING |
+| **PC-015** | Should exercise demonstration videos be sent directly via WhatsApp media or as public/external demonstration video links (never member website links)? | Direct video files have WhatsApp size limits and higher messaging/bandwidth costs than public demonstration links. | `FR-WA-002`, `FR-EXL-002` | PENDING |
+| **PC-016** | Should monthly reports be delivered via WhatsApp as direct PDF document attachments or as appropriately password-protected PDF attachments? | Impacts PDF generation options (e.g., optional PDF password protection) and WhatsApp document size compliance. | `FR-WA-002`, `FR-REP-005` | PENDING |
 | **PC-017** | Does the gym want membership fee or payment management included in a future phase? | Clarifies roadmap boundaries and whether basic membership metadata should be prepared later. | Out of Scope | PENDING |
 | **PC-018** | Are membership expiry reminders required in the system? | Requires membership end-date/renewal tracking if approved as a scope addition. | Out of Scope | PENDING |
 | **PC-019** | Will a qualified nutrition professional review and approve the gym's diet templates? | Clarifies professional oversight and disclaimer wording on diet plans. | `FR-DIET-001`, `NFR-SEC-004` | PENDING |
 | **PC-020** | Is integration with any wearable or external fitness device expected in the future? | Confirms whether external device APIs remain excluded or need future architectural consideration. | Out of Scope | PENDING |
 | **PC-021** | What are the acceptable response-time expectations, backup retention period, and hosting budget? | Defines concrete SLA targets (`NFR-PER-001`, `NFR-REL-001`) and VPS/cloud tier selection. | `NFR-PER-001`, `NFR-REL-001` | PENDING |
 | **PC-022** | Which calorie estimation reference (e.g., standard MET values) and gym-specific body measurements should be configured? | Finalises `FR-LOG-005` estimation formula constants and `FR-PRO-003` default measurement fields. | `FR-LOG-005`, `FR-PRO-003` | PENDING |
+| **PC-023** | For two-way WhatsApp workout logging and weight/holiday replies, does the owner prefer WhatsApp interactive buttons/lists (subject to Meta limits), structured text commands, or guided multi-step replies? | Directly shapes incoming parser logic, conversation state design, and Meta API feature requirements. | `FR-WA-007`, `FR-LOG-002`, `FR-LOG-003` | PENDING |
+| **PC-024** | How should the system respond when an unrecognised or unregistered phone number messages the gym's WhatsApp Business number? | Ensures unknown inquiries do not trigger errors or leak member workflows while maintaining polite gym communication. | `FR-WA-006` | PENDING |
 
 ---
 
