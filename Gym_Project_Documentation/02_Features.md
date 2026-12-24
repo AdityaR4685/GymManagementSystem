@@ -6,7 +6,7 @@
 |---|---|
 | **Document Title** | Feature Catalogue — Gym Management and Fitness Progress Tracking System |
 | **Document ID** | GMS-FEAT-002 |
-| **Version** | 1.1 |
+| **Version** | 1.2 |
 | **Preparation Date** | 2026-12-23 |
 | **Status** | Draft – Pending Client Approval |
 | **Prepared By** | Senior Business Analyst & Software Project Manager (Two-Developer Commercial Project Team) |
@@ -18,6 +18,7 @@
 |---|---|---|---|
 | 1.0 | 2026-12-23 | Project Team (BA/PM) | Initial 29-module feature catalogue aligned with Step 1 SRS requirements. |
 | 1.1 | 2026-12-23 | Project Team (BA/PM) | Architecture correction: removed Member Personal Page and all member website access; replaced `MOD-15` with `WhatsApp-Based Member Interaction`; added data-entry source tagging across all modules. |
+| 1.2 | 2026-12-23 | Project Team (BA/PM) | Added Module 30 (`Member Subscription Lifecycle and Data Retention`) covering subscription discontinuation, restricted archiving, reactivation, legal exceptions, proposed 90-day retention (`PENDING APPROVAL`), and automatic deletion. |
 
 ---
 
@@ -26,7 +27,8 @@
 ### 2.1 Requirement Status Labels
 - **CONFIRMED**: Explicitly requested by the gym owner.
 - **PROPOSED**: Suggested architectural, UX, or planning approach; requires owner review.
-- **PENDING**: Depends on unresolved client decisions (`PC-001`–`PC-022` in [01_Requirements.md](file:///d:/gym_management_system/Gym_Project_Documentation/01_Requirements.md#L24-L48)).
+- **PENDING APPROVAL** (`PENDING`): Depends on unresolved client decisions (`PC-001`–`PC-033` in [01_Requirements.md](file:///d:/gym_management_system/Gym_Project_Documentation/01_Requirements.md)).
+- **EXCEPTION**: Requires separate legal, regulatory, or business review (e.g., statutory retention or legal holds).
 - **OUT OF SCOPE**: Excluded from current agreed scope unless separately approved.
 
 ### 2.2 Core Data Ownership & Entry-Source Distinctions
@@ -49,7 +51,7 @@ To prevent accidental data corruption or unauthorised changes, every module stri
 
 | Release Phase | Included Modules | Planning Rationale |
 |---|---|---|
-| **Core Website Release** (`PROPOSED`) | `MOD-01`–`MOD-14`, `MOD-16`–`MOD-25`, `MOD-27`, `MOD-29` | Delivers the single private management website for Owner and Trainers: authentication/RBAC, member profiles, health info, exercise library & media, templates, 15-day beginner programme, plan customisation, attendance, holiday & progression review/approval UIs, weight/measurement/photo archives, monthly analysis, PDF generation, and trainer submission queues. |
+| **Core Website Release** (`PROPOSED`) | `MOD-01`–`MOD-14`, `MOD-16`–`MOD-25`, `MOD-27`, `MOD-29`, `MOD-30` | Delivers the single private management website for Owner and Trainers: authentication/RBAC, member profiles, health info, exercise library & media, templates, 15-day beginner programme, plan customisation, attendance, holiday & progression review/approval UIs, weight/measurement/photo archives, monthly analysis, PDF generation, trainer submission queues, and member lifecycle/archival/retention management. |
 | **Two-Way WhatsApp Release** (`PROPOSED`) | `MOD-15`, `MOD-26`, `MOD-28` | Delivers the exclusive WhatsApp member channel: outgoing daily workouts/diets/schedules/PDFs and incoming webhook processing, member identification, interactive/conversational validation, media ingestion, incoming/outgoing message history, and retry handling. *(Because members do not use the website, full production operation requires both components.)* |
 
 ---
@@ -87,6 +89,7 @@ To prevent accidental data corruption or unauthorised changes, every module stri
 | **MOD-27** | Health Information Management | CONFIRMED | Core Website Release |
 | **MOD-28** | Notifications and Message History | CONFIRMED | Two-Way WhatsApp Release |
 | **MOD-29** | Settings and Access Management | CONFIRMED | Core Website Release |
+| **MOD-30** | Member Subscription Lifecycle and Data Retention | CONFIRMED (Lifecycle) / 90-Day Default `PROPOSED / PENDING APPROVAL` | Core Website Release (with BullMQ Deletion Worker) |
 
 ---
 
@@ -689,3 +692,31 @@ To prevent accidental data corruption or unauthorised changes, every module stri
   - Restricted exclusively to the **Owner** role on the private website.
   - No member web visibility or portal toggles exist because members never access the website.
 - **Functional Requirement IDs**: `FR-SET-001`, `FR-SET-002`, `FR-AUTH-004`, `FR-WA-009`.
+
+---
+
+### Module 30: Member Subscription Lifecycle and Data Retention (`MOD-30`)
+- **Classification**: `CONFIRMED` (Discontinuation, Archiving, Reactivation & Automatic Deletion); `PROPOSED / PENDING APPROVAL` (90-day default retention `PC-025`, countdown anchor `PC-026`, advance WhatsApp notices `PC-027`–`PC-029`, archive viewer roles `PC-030`, backup retention `PC-032`); `EXCEPTION` (Legal Retention Exceptions & Legal Holds `PC-031`, `PC-033`).
+- **Data Entry & Generation Source**: Subscription edits, discontinuations, reactivations, policy approvals, and legal holds **Entered by Owner** or **Entered by Authorised Trainer** on the private website; expiry transitions, retention countdowns, scheduled deletions, and minimal non-PII deletion logs **Generated automatically by the system** (Redis + BullMQ worker `PROPOSED`).
+- **Purpose**: Govern the complete lifecycle of member personal data from `ACTIVE` membership through `ARCHIVED` (`PENDING_DELETION`) retention, optional reactivation, legal retention exceptions, and automatic permanent deletion (`DELETED`) across PostgreSQL, private cloud object storage, caches, and stored WhatsApp data.
+- **Users Involved**: Gym Owner (policy config, legal holds, deletion failure review, archive view), Authorised Trainers (discontinuation, reactivation, archive access subject to `PC-030`), System (scheduled expiry, retention notifications if approved, permanent deletion & backup reconciliation).
+- **Main Features**:
+  - **Active-Member Management**: Tracks `subscription_start_date`, `subscription_end_date`, and `ACTIVE` membership status (`MOD-03`).
+  - **Subscription Expiry & Discontinuation**: Transitions expired or manually discontinued members to `INACTIVE` / `ARCHIVED`, records `discontinued_at` and `archived_at`, removes them from active lists, immediately disables daily workout/diet WhatsApp messages (`MOD-26`), cancels pending non-essential notifications, stops automatic scheduling, blocks new active workout assignments, and prevents routine active-member progress submissions.
+  - **Restricted Archived Record Access (`PENDING_DELETION`)**: Retains historical workouts, weights, measurements, private photos, and monthly reports in restricted archive views accessible only to authorised staff (`PC-030`).
+  - **Retention Countdown & Central Policy**: Displays membership status, subscription end date, archive date, scheduled deletion date, remaining retention days, and deletion status (`NOT_SCHEDULED`, `PENDING`, `PROCESSING`, `COMPLETED`, `FAILED`). Retention duration (proposed **90 days** `PROPOSED / PENDING APPROVAL`) is managed centrally with policy name, duration, effective date, approval status, and last updated timestamp (`MOD-29`).
+  - **Optional Advance WhatsApp Notification (`PENDING APPROVAL`)**: Supports configurable pre-deletion WhatsApp notice (e.g., Marathi renewal/notice message) only if approved under `PC-027`–`PC-029`.
+  - **Reactivation Before Deletion**: Allows authorised staff to find archived members by registered WhatsApp number, verify identity, reactivate the profile without creating duplicates, cancel pending deletion, update subscription dates, restore `ACTIVE` status, preserve prior fitness history, and resume WhatsApp after confirming consent. Post-deletion returning members register as new profiles.
+  - **Permanent Deletion & Shared Resource Protection**: Scheduled BullMQ background worker deletes member-owned PostgreSQL rows (profile, goals, health, plans, sessions, sets, weights, measurements, attendance, leaves, remarks, member WhatsApp history/webhook PII) and physical files in private cloud storage (Front/Side/Back photos, uploaded videos, member PDFs, WhatsApp media), while strictly preserving shared Exercise Library media (`MOD-05`, `MOD-06`) and common templates (`MOD-07`–`MOD-09`).
+  - **Deletion Exceptions (`EXCEPTION`)**: Supports legal holds and separation of statutory/accounting records (`PC-031`, `PC-033`) so generic retention never wipes legally required data.
+  - **Deletion Status Monitoring, Retries & Backup Reconciliation**: Tracks `PROCESSING`/`COMPLETED`/`FAILED` jobs, retries safely without duplication, records minimal non-PII deletion confirmation logs, documents external Meta/WhatsApp retention limitations, and enforces deletion reconciliation during backup restoration (`NFR-REL-001`).
+- **Detailed Operations**: Discontinue/expire subscription → disable routine automation & compute `deletion_scheduled_at` → hold in `PENDING_DELETION` archive → if reactivated, cancel job & restore `ACTIVE` → if retention expires without legal hold, execute atomic multi-store purge (`Cloud Storage` + `PostgreSQL` + `Caches/Logs`) → write minimal non-PII deletion event.
+- **Inputs Required**: Subscription dates, discontinuation action/reason, central retention policy (`PC-025`, `PC-026`), identity verification on reactivation, legal hold flags (`PC-031`).
+- **Expected Outputs**: Updated membership/deletion statuses, active retention countdowns, reactivated member profiles, purged storage/database records on completion, failure alerts, and minimal deletion logs.
+- **Related Modules**: `MOD-01`, `MOD-02`, `MOD-03`, `MOD-15`, `MOD-22`, `MOD-25`, `MOD-26`, `MOD-28`, `MOD-29`.
+- **Important Business Rules**:
+  - Proposed 90-day retention duration is **not** a confirmed policy or statutory Indian legal claim (`PENDING APPROVAL`).
+  - Never use uncontrolled database cascades that could delete shared exercise library media or common templates.
+  - Never mark a failed deletion as `COMPLETED`.
+  - Do not claim local database deletion removes messages already delivered to a member's phone or held by Meta.
+- **Functional Requirement IDs**: `FR-RET-001`, `FR-RET-002`, `FR-RET-003`, `FR-RET-004`, `FR-RET-005`, `FR-RET-006`, `FR-RET-007`, `FR-RET-008`, `FR-RET-009`, `FR-AUTH-005`, `NFR-REL-001`.

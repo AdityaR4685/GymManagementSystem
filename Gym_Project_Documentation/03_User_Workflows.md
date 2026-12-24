@@ -6,7 +6,7 @@
 |---|---|
 | **Document Title** | User Workflows — Gym Management and Fitness Progress Tracking System |
 | **Document ID** | GMS-WFL-003 |
-| **Version** | 1.1 |
+| **Version** | 1.2 |
 | **Preparation Date** | 2026-12-23 |
 | **Status** | Draft – Pending Client Approval |
 | **Prepared By** | Senior Business Analyst & Software Project Manager (Two-Developer Commercial Project Team) |
@@ -18,6 +18,7 @@
 |---|---|---|---|
 | 1.0 | 2026-12-23 | Project Team (BA/PM) | Initial 34-workflow specification and Mermaid process diagrams aligned with SRS and Feature Catalogue. |
 | 1.1 | 2026-12-23 | Project Team (BA/PM) | Architecture correction: removed all member website login/personal-page workflows; updated all member interactions to two-way WhatsApp flows and expanded incoming message/photo validation workflows (`WF-001`–`WF-039`). |
+| 1.2 | 2026-12-23 | Project Team (BA/PM) | Added Member Subscription Lifecycle, Data Retention, Reactivation, Automatic Permanent Deletion, Failed Deletion Retry, Legal Retention Exception, Backup Reconciliation, and Optional Advance Deletion Notification (`PENDING APPROVAL`) workflows (`WF-040`–`WF-056`) and 4 Mermaid flowcharts (`2.8`–`2.11`). |
 
 ---
 
@@ -138,9 +139,70 @@ flowchart TD
     K -- "No" --> M["Send Clarification Prompt or Unknown-Number Response"]
 ```
 
+### 2.8 Subscription Discontinuation and Archival Flow (`WF-040`–`WF-043`)
+
+```mermaid
+flowchart TD
+    A["Membership Expiry Reached OR Trainer/Owner Confirms Discontinuation"] --> B["Set Status to INACTIVE / ARCHIVED (PENDING_DELETION)"]
+    B --> C["Record End Date, Discontinued Date, Archived Timestamp"]
+    C --> D["Remove Member from Active Lists & Stop Daily Workout/Diet WhatsApp Jobs"]
+    D --> E["Cancel Pending Routine Notifications & Block New Assignments"]
+    E --> F{"Countdown Anchor (PC-026) + Approved Retention Period (PROPOSED: 90 Days, PC-025)"}
+    F --> G["Store Scheduled Deletion Date & Preserve Historical Records in Restricted Archive"]
+    G --> H{"Authorized Staff Accesses Archive (PC-030)?"}
+    H -- "Yes" --> I["View Read-Only History, Photos, Measurements & Retention Countdown"]
+    H -- "No" --> J["Wait for Reactivation or Retention Expiry"]
+```
+
+### 2.9 Reactivation Before Deletion Flow (`WF-045`–`WF-047`)
+
+```mermaid
+flowchart TD
+    A["Archived Member Returns & Requests to Rejoin Gym"] --> B["Trainer/Owner Searches Archived Directory by WhatsApp Number or Member Code"]
+    B --> C{"Existing Archived Profile Verified Before Permanent Deletion?"}
+    C -- "No (Already DELETED)" --> D["Cannot Restore Deleted Data; Register as New Member (WF-003)"]
+    C -- "Yes" --> E["Confirm Identity & Update New Subscription Start/End Dates"]
+    E --> F["Cancel Queued Scheduled Deletion Job & Clear PENDING_DELETION Status"]
+    F --> G["Restore Status to ACTIVE & Log Event in Reactivation History"]
+    G --> H["Preserve Historical Workouts, Weights, Measurements & Photos"]
+    H --> I["Confirm WhatsApp Consent & Assign Updated Workout/Diet Plan"]
+```
+
+### 2.10 Automatic Deletion Flow (`WF-048`–`WF-051`, `WF-054`, `WF-056`)
+
+```mermaid
+flowchart TD
+    A["Daily BullMQ Retention Scanner Checks Eligible Archived Members"] --> B{"Optional Advance WhatsApp Notice Enabled (PC-027–PC-029 PENDING APPROVAL)?"}
+    B -- "Yes & Window Reached" --> C["Send Advance Deletion Notice via WhatsApp"]
+    B -- "No / Already Sent" --> D{"Retention Period Expired & Deletion Date Reached?"}
+    D -- "No" --> E["Keep in Restricted Archive"]
+    D -- "Yes" --> F{"Member Reactivated OR Active Legal Retention Hold (PC-031)?"}
+    F -- "Reactivated" --> G["Abort & Cancel Deletion Job"]
+    F -- "Legal Hold" --> H["Keep Exception-Protected Records & Defer/Exclude from Purge"]
+    F -- "Eligible" --> I["Lock Deletion Job as PROCESSING (Duplicate Guard)"]
+    I --> J["Purge Member Private Photos, Videos & PDFs in Cloud Storage (Preserve Shared Exercise Media)"]
+    J --> K["Delete Member PII, Plans, Logs, Measurements & Stored WhatsApp PII/Media in PostgreSQL"]
+    K --> L["Mark Job COMPLETED, Set Status DELETED & Write Minimal Non-PII Deletion Audit Record"]
+```
+
+### 2.11 Failed Deletion and Retry Flow (`WF-052`–`WF-053`)
+
+```mermaid
+flowchart TD
+    A["Deletion Worker Executing Storage or Database Purge"] --> B{"All Member-Owned Files & DB Records Deleted?"}
+    B -- "Yes" --> C["Mark Job COMPLETED & Write Minimal Non-PII Deletion Audit"]
+    B -- "No (Storage Timeout / DB Lock / Partial Error)" --> D["Do NOT Mark COMPLETED; Set Job Status FAILED & Log Error Context"]
+    D --> E{"Automatic Retry Attempts Remaining?"}
+    E -- "Yes" --> F["Schedule Idempotent Exponential Backoff Retry via BullMQ"]
+    F --> A
+    E -- "No (Max Retries Exhausted)" --> G["Flag Unresolved Deletion Failure on Owner/Admin Monitoring View"]
+    G --> H["Authorised Administrator Reviews Cause & Triggers Manual Safe Retry"]
+    H --> A
+```
+
 ---
 
-## 3. Detailed User Workflows (`WF-001` to `WF-039`)
+## 3. Detailed User Workflows (`WF-001` to `WF-056`)
 
 ---
 
@@ -800,3 +862,295 @@ flowchart TD
 - **Alternative Scenarios**: If a member permanently blocks WhatsApp or withdraws consent, trainer updates WhatsApp consent on the member's website profile (`WF-004`).
 - **Error / Exception Handling**: If retry fails again due to Meta template rejection or account billing/quota issue, system highlights the configuration error for the Owner (`MOD-29`).
 - **Relevant Features & Requirements**: `MOD-28`, `MOD-26`, `MOD-15`, `MOD-02`, `MOD-03`; `FR-WA-004`, `FR-WA-009`, `NFR-REL-002`.
+
+---
+
+### Workflow 40 (`WF-040`): Member Subscription Expires
+- **Classification**: `CONFIRMED` / `PROPOSED`
+- **Primary User**: System (Scheduled Subscription Expiry Job) / Gym Owner / Authorised Gym Trainer
+- **Preconditions**: Active member record has a recorded `subscription_end_date` that is earlier than or equal to the current gym business date (`Asia/Kolkata` `PROPOSED`), with no renewal recorded.
+- **Step-by-Step Process**:
+  1. Daily scheduled background job inspects active members whose `subscription_end_date` has passed.
+  2. System checks whether a renewal or new subscription period has already been entered on the website.
+  3. If no renewal exists, system transitions the member out of `ACTIVE` status into `INACTIVE` / `ARCHIVED` (`WF-042`).
+  4. System records the expiry trigger and triggers cessation of active daily automation.
+  5. Member is surfaced on the Owner/Trainer website under expired/archived subscriptions rather than active daily rosters.
+- **Expected Outcome**: Expired memberships do not continue receiving routine daily workout or diet messages indefinitely.
+- **Alternative Scenarios**: If the member renews on the same day or trainer extends the end date before the job runs, status remains `ACTIVE`.
+- **Error / Exception Handling**: If the gym has a grace-period rule before expiry transition (pending operational confirmation), expiry checks honour the configured setting; job failures are logged for admin review.
+- **Relevant Features & Requirements**: `MOD-30`, `MOD-03`, `MOD-26`; `FR-RET-001`, `FR-MEM-003`.
+
+---
+
+### Workflow 41 (`WF-041`): Member Subscription Is Manually Discontinued
+- **Classification**: `CONFIRMED`
+- **Primary User**: Gym Owner / Authorised Gym Trainer
+- **Preconditions**: User is authenticated on the private website with permission to manage the target active member.
+- **Step-by-Step Process**:
+  1. Staff opens the member's profile on the private management website.
+  2. Staff selects **Discontinue Subscription** and enters/confirms the `discontinued_at` date and optional discontinuation reason.
+  3. System asks for explicit confirmation that daily WhatsApp automation will stop and retention countdown will start (or follow `PC-026` anchor rule).
+  4. Staff confirms the action.
+  5. System invokes automatic archival (`WF-042`) and logs the status change in staff audit logs (`MOD-29`).
+- **Expected Outcome**: Member subscription is formally discontinued in a controlled, auditable way without destroying historical fitness records immediately.
+- **Alternative Scenarios**: If a member temporarily pauses for a short holiday rather than discontinuing, staff records approved leave/holidays (`WF-014`–`WF-016`) instead of discontinuing membership.
+- **Error / Exception Handling**: Attempting to discontinue an already `DELETED` or `ARCHIVED` profile is rejected with an informative status message.
+- **Relevant Features & Requirements**: `MOD-30`, `MOD-03`, `MOD-29`; `FR-RET-001`, `FR-MEM-003`.
+
+---
+
+### Workflow 42 (`WF-042`): Member Is Automatically Archived
+- **Classification**: `CONFIRMED`
+- **Primary User**: System (Lifecycle Transition Handler)
+- **Preconditions**: Either `WF-040` (subscription expiry) or `WF-041` (manual discontinuation) has occurred.
+- **Step-by-Step Process**:
+  1. System updates `membership_status` to `INACTIVE` / `ARCHIVED` and records `archived_at`.
+  2. System removes the member from default active-member lists and daily trainer queues.
+  3. System disables future scheduled daily workout and diet WhatsApp sends (`MOD-26`) and cancels pending non-essential routine workout reminders.
+  4. System blocks new workout or diet plan assignments while archived.
+  5. System ensures any subsequent routine inbound WhatsApp progress message from this number is not saved as active-member daily performance data.
+  6. System calculates `deletion_scheduled_at` (`WF-043`) and records `deletion_status = PENDING_DELETION` (unless blocked by a legal hold `WF-054`).
+- **Expected Outcome**: Member stops active automation cleanly and enters restricted archive state with all historical data intact during retention.
+- **Alternative Scenarios**: If a monthly report generated prior to discontinuation is already queued for trainer review, trainer may review whether to close or issue the final summary manually before archiving locks routine sends.
+- **Error / Exception Handling**: If cancelling pending WhatsApp jobs partially fails, system marks the member archived first (gatekeeper check before send prevents dispatch) and logs cleanup retry.
+- **Relevant Features & Requirements**: `MOD-30`, `MOD-26`, `MOD-28`; `FR-RET-001`, `FR-WA-001`, `FR-WA-005`.
+
+---
+
+### Workflow 43 (`WF-043`): Member Enters Retention Period
+- **Classification**: `CONFIRMED` Lifecycle / `PROPOSED` 90-Day Default (`PENDING APPROVAL` `PC-025`, `PC-026`)
+- **Primary User**: System (Retention Policy Engine)
+- **Preconditions**: Member has entered `ARCHIVED` state (`WF-042`) and an active central retention policy exists (`PROPOSED` 90 days, `PENDING APPROVAL` `PC-025`).
+- **Step-by-Step Process**:
+  1. System reads the currently approved retention duration (`retention_period_days`, `PROPOSED` default: 90 days — `PENDING APPROVAL`, `PC-025`) and the configured countdown anchor (`subscription_end_date` vs. `discontinued_at` — `PENDING APPROVAL`, `PC-026`).
+  2. System computes `deletion_scheduled_at` and stores it against the member lifecycle record.
+  3. System exposes remaining retention days, archive date, and `PENDING_DELETION` status on the restricted archive view.
+  4. All existing workouts, strength history, weights, body measurements, monthly photographs, and PDF reports remain preserved during the retention window.
+- **Expected Outcome**: Exact retention countdown and scheduled permanent deletion date are transparently tracked for every archived member.
+- **Alternative Scenarios**: If an administrator updates the approved central retention policy (`PC-025`) with prospective rules, newly archived members use the active policy version.
+- **Error / Exception Handling**: If no retention policy is configured/approved, system raises a configuration alert for the Owner and does not schedule unapproved automatic deletion.
+- **Relevant Features & Requirements**: `MOD-30`, `MOD-29`; `FR-RET-001`, `FR-RET-002`, `FR-RET-006`.
+
+---
+
+### Workflow 44 (`WF-044`): Trainer Views Archived Member
+- **Classification**: `PENDING APPROVAL` (`PC-030`: Owner only vs. Owner + Authorised Trainers)
+- **Primary User**: Gym Owner / Authorised Gym Trainer (subject to `PC-030` confirmation)
+- **Preconditions**: User is logged into the private website and authorised to view archived members (`PC-030`: Owner only vs. Owner + Authorised Trainers).
+- **Step-by-Step Process**:
+  1. Staff opens the **Archived Members** view inside Member Management (`MOD-03` / `MOD-30`).
+  2. System enforces role/scope authorisation (`FR-AUTH-002`, `PC-003`, `PC-030`).
+  3. Staff searches or selects an archived member.
+  4. Website displays read-only historical workouts, strength history, weights, measurements, progress photographs, previous PDF reports, plus lifecycle metadata (`membership_status`, `subscription_end_date`, `archived_at`, `deletion_scheduled_at`, remaining retention days, `deletion_status`).
+  5. Editing routines, assigning plans, or scheduling daily WhatsApp messages remains blocked while archived.
+- **Expected Outcome**: Authorised staff can inspect historical records and retention countdowns safely during the archive window without polluting active rosters.
+- **Alternative Scenarios**: If `PC-030` restricts archive viewing to Gym Owner only, trainers see an access-denied or hidden archive view and escalate reactivation/review requests to the Owner.
+- **Error / Exception Handling**: Unauthorised URL access returns HTTP 403 Forbidden and is audit-logged (`NFR-SEC-002`).
+- **Relevant Features & Requirements**: `MOD-30`, `MOD-03`, `MOD-29`; `FR-RET-001`, `FR-RET-006`, `NFR-SEC-002`.
+
+---
+
+### Workflow 45 (`WF-045`): Member Rejoins During Retention Period
+- **Classification**: `CONFIRMED`
+- **Primary User**: Returning Gym Member (in person / WhatsApp) & Gym Owner / Authorised Gym Trainer
+- **Preconditions**: Former member whose subscription discontinued is still inside the retention window (`status = ARCHIVED / PENDING_DELETION`) and permanent deletion (`WF-049`) has not completed.
+- **Step-by-Step Process**:
+  1. Former member contacts the gym (in person or via WhatsApp) to rejoin.
+  2. Owner or Trainer searches the Archived Members directory using the member's registered WhatsApp number (`E.164`) or member code.
+  3. System locates the existing archived profile and shows subscription end date, archive date, and scheduled deletion date.
+  4. Staff verifies identity (full name, mobile number, DOB/age) to confirm the returning person is the same individual.
+  5. Staff proceeds to **Reactivate Member** (`WF-046`).
+- **Expected Outcome**: Returning member is matched to their preserved profile rather than creating a duplicate member record.
+- **Alternative Scenarios**: If permanent deletion (`WF-049`–`WF-051`) has already completed, no personal profile exists to restore; staff registers the person as a new member (`WF-003`) without promising restoration of purged records.
+- **Error / Exception Handling**: If the returning person uses a brand-new WhatsApp number, staff verifies identity with previous details and updates `whatsapp_number_e164` upon reactivation with audit logging.
+- **Relevant Features & Requirements**: `MOD-30`, `MOD-03`; `FR-RET-004`, `FR-MEM-001`, `FR-MEM-002`.
+
+---
+
+### Workflow 46 (`WF-046`): Trainer Reactivates Existing Member
+- **Classification**: `CONFIRMED`
+- **Primary User**: Gym Owner / Authorised Gym Trainer
+- **Preconditions**: Archived member profile verified in `WF-045` and deletion is not currently completed (`deletion_status != COMPLETED`).
+- **Step-by-Step Process**:
+  1. Staff clicks **Reactivate Membership** on the archived member profile.
+  2. Staff enters the new `subscription_start_date`, `subscription_end_date`, updated health/fitness assessment if changed, and reconfirms WhatsApp opt-in consent (`MOD-03`).
+  3. System triggers cancellation of any scheduled deletion (`WF-047`).
+  4. System transitions `membership_status` back to `ACTIVE`, clears `archived_at` / `discontinued_at` active-block flags (preserving historical lifecycle log), and writes a reactivation entry (`member_reactivation_history`).
+  5. Previous workout logs, strength history, weights, body measurements, monthly photographs, and reports remain intact.
+  6. Trainer assigns an appropriate workout plan (`WF-006`/`WF-007`) and diet plan (`WF-008`/`WF-009`), and daily WhatsApp communication resumes according to consent.
+- **Expected Outcome**: Member returns seamlessly to active gym training with all historical progress preserved and zero duplicate profile.
+- **Alternative Scenarios**: If a deletion worker job was in `PROCESSING` lock at that exact moment, reactivation is blocked until the job finishes or fails safely; once `COMPLETED`, reactivation is impossible (`WF-045`).
+- **Error / Exception Handling**: Validation rejects missing subscription dates or unverified WhatsApp consent; failed reactivation leaves member safely archived and logs the error.
+- **Relevant Features & Requirements**: `MOD-30`, `MOD-03`, `MOD-07`, `MOD-09`, `MOD-26`; `FR-RET-004`, `FR-MEM-003`, `FR-MEM-004`.
+
+---
+
+### Workflow 47 (`WF-047`): Scheduled Deletion Is Cancelled
+- **Classification**: `CONFIRMED`
+- **Primary User**: System (Lifecycle / BullMQ Cancellation Handler)
+- **Preconditions**: `WF-046` reactivation is initiated (or an authorised legal retention hold `WF-054` is applied) while `deletion_status` is `PENDING` / `SCHEDULED`.
+- **Step-by-Step Process**:
+  1. System locates the pending `deletion_jobs` record and queued BullMQ job for the member.
+  2. System removes/revokes the queued BullMQ job safely inside the lifecycle transaction.
+  3. System updates `deletion_status` to `NOT_SCHEDULED` (on reactivation) or `HOLD_APPLIED` (on legal hold) and clears `deletion_scheduled_at` on reactivation.
+  4. System records the cancellation event and timestamp in the audit log (`MOD-29`).
+- **Expected Outcome**: Member's preserved data is protected from unintended background permanent deletion.
+- **Alternative Scenarios**: As an extra safety guard, even if a queued worker wakes up later, `WF-049` always re-checks live DB `membership_status` and `legal_retention_holds` before touching any record or file.
+- **Error / Exception Handling**: If BullMQ queue removal fails transiently, DB state (`membership_status = ACTIVE`) still prevents execution by the worker's pre-flight check, and queue cleanup is logged.
+- **Relevant Features & Requirements**: `MOD-30`, `MOD-29`; `FR-RET-004`, `FR-RET-002`.
+
+---
+
+### Workflow 48 (`WF-048`): Retention Period Expires
+- **Classification**: `CONFIRMED` (`Retention Duration` `PENDING APPROVAL` `PC-025`)
+- **Primary User**: System (Daily Retention Scanner Job)
+- **Preconditions**: Archived member has `deletion_status = PENDING_DELETION` and `deletion_scheduled_at <= CURRENT_TIMESTAMP`.
+- **Step-by-Step Process**:
+  1. Daily scheduled Redis + BullMQ scanner queries archived members whose `deletion_scheduled_at` has been reached.
+  2. System verifies the member has NOT been reactivated (`membership_status` is still archived/inactive).
+  3. System checks `legal_retention_holds` (`WF-054`) to verify no legal hold applies.
+  4. If eligible and no active `PROCESSING` job exists (duplicate-job prevention), system enqueues/triggers the permanent deletion job (`WF-049`).
+- **Expected Outcome**: Eligible expired retention accounts enter controlled permanent deletion without duplicate jobs.
+- **Alternative Scenarios**: If an optional advance WhatsApp notice (`WF-056`, `PENDING APPROVAL`) has not yet completed its configured lead time, deletion remains queued until lead time passes.
+- **Error / Exception Handling**: Scanner failures alert the administrator without dropping pending eligible members; subsequent runs pick them up idempotently.
+- **Relevant Features & Requirements**: `MOD-30`; `FR-RET-002`, `FR-RET-005`, `FR-RET-006`.
+
+---
+
+### Workflow 49 (`WF-049`): Automatic Deletion Begins
+- **Classification**: `CONFIRMED` / `PROPOSED` (Redis + BullMQ Worker)
+- **Primary User**: System (Redis + BullMQ Permanent Deletion Worker)
+- **Preconditions**: Member passed eligibility checks in `WF-048`.
+- **Step-by-Step Process**:
+  1. Worker acquires an atomic `PROCESSING` lock on the member's deletion job so no concurrent worker can process the same member twice.
+  2. Worker performs a final live re-check of `membership_status` (must be archived), `deletion_scheduled_at <= NOW()`, and absence of active legal holds (`WF-054`).
+  3. Worker builds a deterministic **deletion manifest** listing all private object storage keys (`WF-051`) and PostgreSQL child tables owned by that member (`WF-050`), explicitly excluding shared `exercise_media`, `workout_templates`, `diet_templates`, and exempt legal/accounting records (`PC-031`, `PC-033`).
+  4. Worker proceeds to private cloud file deletion (`WF-051`) followed by database deletion (`WF-050`).
+- **Expected Outcome**: Permanent deletion runs safely under an idempotent lock with zero risk to shared gym templates or active/held members.
+- **Alternative Scenarios**: If live pre-check finds recent reactivation (`WF-046`) or legal hold (`WF-054`), worker aborts cleanly and updates job status to `CANCELLED` / `HOLD`.
+- **Error / Exception Handling**: If lock acquisition fails because another worker already holds `PROCESSING`, worker exits without duplicating work (`WF-052`).
+- **Relevant Features & Requirements**: `MOD-30`; `FR-RET-002`, `FR-RET-003`, `FR-RET-005`.
+
+---
+
+### Workflow 50 (`WF-050`): Member's Database Records Are Deleted
+- **Classification**: `CONFIRMED` / `PROPOSED`
+- **Primary User**: System (Permanent Deletion Worker)
+- **Preconditions**: Deletion worker holds `PROCESSING` lock (`WF-049`) and private storage files for the member have been deleted (`WF-051`) or verified absent.
+- **Step-by-Step Process**:
+  1. Inside an explicit PostgreSQL transaction, system deletes member-owned records in dependency-safe order (never relying on uncontrolled broad cascades across shared tables):
+     - Member-specific workout plans (`member_workout_exercises`, `member_workout_days`, `member_workout_assignments`)
+     - Member-specific diet assignments (`member_diet_assignments`)
+     - Workout performance & calorie records (`workout_set_logs`, `workout_sessions`, `strength_history`, `calorie_estimates`)
+     - Attendance, leave requests, weights, measurements (`attendance`, `leave_requests`, `weight_logs`, `body_measurements`)
+     - Progress photo metadata, monthly analysis, trainer remarks, monthly PDF metadata (`progress_photos`, `monthly_analysis`, `trainer_remarks`, `monthly_reports`)
+     - Member-related WhatsApp messages, media references, webhook payloads containing member PII (`whatsapp_messages`, `whatsapp_media`, member-linked PII payloads in `whatsapp_webhook_events`)
+     - Member profile, goals, health records, consents, reactivation history (`member_goals`, `member_health_records`, `member_consents`, `member_reactivation_history`, `members` PII fields or row)
+  2. System preserves shared gym tables (`exercises`, `exercise_media`, `workout_templates`, `diet_templates`).
+  3. System updates deletion job status to `COMPLETED` and writes a **minimal non-PII deletion audit record** (`deletion_audit_logs`: member UUID/tombstone reference, completion timestamp, policy ID, purged counts, zero name/phone/health PII).
+  4. System invalidates any application/Redis cache keys referencing that member.
+- **Expected Outcome**: All eligible member personal records are permanently removed from PostgreSQL while leaving shared gym templates, exercise library, and non-PII audit/reconciliation logs intact.
+- **Alternative Scenarios**: If a specific record category is subject to an approved legal/financial exception (`WF-054`), that separated record remains untouched while fitness/health/photo/WhatsApp PII is purged.
+- **Error / Exception Handling**: Any SQL error rolls back the DB transaction, prevents marking `COMPLETED`, transitions the job to `FAILED` (`WF-052`), and schedules safe retry.
+- **Relevant Features & Requirements**: `MOD-30`, `MOD-29`; `FR-RET-002`, `NFR-SEC-005`.
+
+---
+
+### Workflow 51 (`WF-051`): Member's Private Media Files Are Deleted
+- **Classification**: `CONFIRMED` / `PROPOSED`
+- **Primary User**: System (File Deletion Service inside Deletion Worker)
+- **Preconditions**: Deletion worker holds `PROCESSING` lock (`WF-049`) and has collected all member-owned storage object keys from `progress_photos`, `monthly_reports`, `whatsapp_media`, and any member-specific uploaded videos.
+- **Step-by-Step Process**:
+  1. File deletion service validates every object key against allowed member-owned storage prefixes (e.g., `member-progress-photos/{member_id}/...`, `member-reports/{member_id}/...`, `whatsapp-inbound-media/{member_id}/...`).
+  2. Service explicitly rejects any key inside shared exercise library prefixes (e.g., `exercise-media/`).
+  3. Service issues permanent delete API calls to private cloud object storage for every file in the manifest.
+  4. Service confirms deletion (treating already-deleted/404 objects idempotently on retry) and records purged file counts before database row deletion (`WF-050`) completes.
+- **Expected Outcome**: Actual private photographs, member videos, WhatsApp media copies, and PDF report files are permanently removed from cloud storage—not merely detached in the database—while shared exercise demonstrations remain untouched.
+- **Alternative Scenarios**: If a member had zero uploaded photos or PDFs, storage purge step records `0` files deleted and proceeds cleanly to `WF-050`.
+- **Error / Exception Handling**: If cloud storage returns an error for any file, service marks the deletion job `FAILED` (`WF-052`) so remaining files and DB records are not prematurely marked `COMPLETED`.
+- **Relevant Features & Requirements**: `MOD-30`, `MOD-06`, `MOD-22`, `MOD-25`; `FR-RET-003`, `FR-RET-005`, `NFR-SEC-003`.
+
+---
+
+### Workflow 52 (`WF-052`): Deletion Process Fails
+- **Classification**: `CONFIRMED` / `PROPOSED`
+- **Primary User**: System (Deletion Worker Error Handler)
+- **Preconditions**: An unexpected failure occurs during `WF-051` (private storage deletion) or `WF-050` (database transaction).
+- **Step-by-Step Process**:
+  1. Worker catches the failure and ensures `deletion_status` is set to `FAILED` (NEVER `COMPLETED`).
+  2. Worker increments `retry_count`, saves non-sensitive failure diagnostics (error code/message, failed step: storage vs. DB), and preserves remaining deletion manifest state so retries remain idempotent.
+  3. If `retry_count` is below the configured maximum retry threshold, BullMQ schedules an automatic exponential-backoff retry.
+  4. If retries are exhausted, worker creates a high-priority admin monitoring alert (`WF-053`).
+- **Expected Outcome**: Failed deletions are never silently ignored or falsely marked complete, and duplicate destructive side-effects are avoided on retry.
+- **Alternative Scenarios**: If a member is reactivated while the job sits in `FAILED` awaiting review (and before completion), staff reviews whether partial files were already deleted before deciding whether reactivation with preserved history is still possible (`WF-053`).
+- **Error / Exception Handling**: Unhandled worker crashes trigger BullMQ stalled-job recovery without leaving a permanent zombie `PROCESSING` lock.
+- **Relevant Features & Requirements**: `MOD-30`, `MOD-29`; `FR-RET-005`, `FR-RET-006`, `NFR-REL-001`.
+
+---
+
+### Workflow 53 (`WF-053`): Administrator Reviews Failed Deletion
+- **Classification**: `CONFIRMED` / `PROPOSED`
+- **Primary User**: Gym Owner (or Authorised Admin Staff)
+- **Preconditions**: One or more deletion jobs have status `FAILED` and appear in the Owner's Retention & Deletion Monitoring dashboard (`MOD-30`).
+- **Step-by-Step Process**:
+  1. Owner opens **Retention & Deletion Monitoring** on the private management website.
+  2. Dashboard lists scheduled deletions, completed count, held accounts, and `FAILED` deletion jobs with failure step (`STORAGE` vs. `DATABASE`), timestamp, and retry count.
+  3. Owner inspects the failure reason (e.g., temporary cloud storage credential error, network outage, unexpected FK lock).
+  4. After resolving the underlying operational issue, Owner triggers **Retry Deletion Job** via an authenticated owner-only control.
+  5. System re-queues the idempotent deletion job (`WF-049`–`WF-051`) and updates status to `COMPLETED` once clean.
+- **Expected Outcome**: Administrators have full operational visibility into deletion failures and a safe recovery path until permanent purge succeeds.
+- **Alternative Scenarios**: If investigation reveals a legitimate legal reason the record should not be deleted, Owner applies a Legal Retention Hold (`WF-054`) instead of retrying deletion.
+- **Error / Exception Handling**: Triggering a manual retry while a job is already `PROCESSING` or `COMPLETED` is blocked with a clear validation error.
+- **Relevant Features & Requirements**: `MOD-30`, `MOD-02`, `MOD-29`; `FR-RET-005`, `FR-RET-006`.
+
+---
+
+### Workflow 54 (`WF-054`): Legal Retention Exception
+- **Classification**: `EXCEPTION` (`PENDING APPROVAL` `PC-031`, `PC-033`)
+- **Primary User**: Authorised Administrator (Gym Owner — pending confirmation `PC-031`)
+- **Preconditions**: A member record (or specific separated financial/legal category if ever handled, `PC-033`) requires retention beyond the standard retention period due to a legitimate legal obligation, dispute, or compliance hold (`EXCEPTION`).
+- **Step-by-Step Process**:
+  1. Authorised Owner opens the archived member record (or deletion schedule queue) on the private management website.
+  2. Owner selects **Apply Legal Retention Exception / Hold**, specifies the legal category/reason, optional review date, and approval reference (`PC-031`).
+  3. System creates an active `legal_retention_holds` record and sets `deletion_status = HOLD_APPLIED`.
+  4. If a BullMQ deletion job was scheduled, system cancels it (`WF-047`).
+  5. System records the hold creation in staff audit logs (`MOD-29`).
+  6. Subsequent daily deletion scanners (`WF-048`) skip held records automatically until an authorised person explicitly lifts the hold.
+- **Expected Outcome**: Legally required or exception-protected records are never overwritten or purged by a generic 90-day timer, and non-fitness accounting records (if any, `PC-033`) remain separated from fitness/health purges.
+- **Alternative Scenarios**: When the legal obligation ends, the authorised approver lifts the hold; the system then recalculates or immediately queues permanent deletion according to policy.
+- **Error / Exception Handling**: Non-owner trainers cannot unilaterally lift a legal hold unless explicitly permitted under `PC-031`.
+- **Relevant Features & Requirements**: `MOD-30`, `MOD-29`; `FR-RET-002`, `FR-RET-006`, `NFR-SEC-002`.
+
+---
+
+### Workflow 55 (`WF-055`): Backup Restoration and Deletion Reconciliation
+- **Classification**: `PROPOSED` (`PENDING APPROVAL` `PC-032`)
+- **Primary User**: Gym Owner / System Operations Engineer (Backend Deployment & Recovery)
+- **Preconditions**: An older PostgreSQL or object storage backup snapshot must be restored following an infrastructure failure, accidental corruption, or disaster recovery event. Backup snapshots follow a defined finite retention window (`PENDING APPROVAL`, `PC-032`).
+- **Step-by-Step Process**:
+  1. Operations restores the target PostgreSQL snapshot into an isolated staging/recovery state **before** exposing traffic or starting outbound BullMQ workers.
+  2. Operations loads the preserved **non-PII Deletion Reconciliation Registry** (`deletion_audit_logs` / external protected deletion ledger maintained alongside backups) listing all `member_id` UUIDs permanently deleted up to the present date.
+  3. Reconciliation process identifies any `member_id` present in the restored older backup snapshot that appears in the deletion ledger as already permanently deleted.
+  4. Reconciliation automatically purges those resurrected member records (`WF-050`) and verifies their private storage files remain absent (`WF-051`) before activating the restored database.
+  5. System notes explicitly in recovery logs that messages/media already delivered to a member's own WhatsApp device or retained independently by Meta cannot be deleted remotely (`NFR-SEC-005`).
+- **Expected Outcome**: Restoring a point-in-time backup never accidentally resurrects permanently deleted members back into active or archived views.
+- **Alternative Scenarios**: Routine restore drills in staging validate reconciliation behaviour prior to production launch.
+- **Error / Exception Handling**: Production API and BullMQ WhatsApp workers remain paused in maintenance mode if reconciliation fails, preventing accidental outbound WhatsApp contact with previously deleted members.
+- **Relevant Features & Requirements**: `MOD-30`, `MOD-29`; `NFR-REL-001`, `NFR-SEC-005`.
+
+---
+
+### Workflow 56 (`WF-056`): Advance WhatsApp Deletion Notification (`PENDING APPROVAL`)
+- **Classification**: `PENDING APPROVAL` (`PC-027`, `PC-028`, `PC-029`)
+- **Primary User**: System (Scheduled Notification Job) & Archived Gym Member (WhatsApp)
+- **Preconditions**: Feature is enabled by Owner (`PC-027` confirmed), configured lead-time days before `deletion_scheduled_at` (`PC-028`) and repeat rules (`PC-028`) are defined, member has valid WhatsApp opt-in, and Meta-approved template exists.
+- **Step-by-Step Process**:
+  1. Daily retention notification job checks archived members approaching `deletion_scheduled_at` within the Owner-approved lead window (e.g., X days prior — `PC-028`, `PENDING APPROVAL`).
+  2. System verifies the member has not reactivated, has no legal hold preventing notice, and has not already received the maximum allowed advance notifications.
+  3. System sends an approved WhatsApp notification (e.g., Marathi/preferred language `PC-013` advising that membership has ended and historical data is scheduled for removal after the retention window, inviting them to contact the gym if they wish to rejoin).
+  4. System logs delivery status (`MOD-28`).
+  5. If the member visits/contacts the gym to rejoin before deletion, trainer follows `WF-045`–`WF-046`; if extension requests are permitted (`PC-029`, `PENDING APPROVAL`), trainer handles extension per Owner rule.
+- **Expected Outcome**: Where approved by the Owner, former members receive transparent advance notice before permanent deletion and a chance to rejoin cleanly during retention.
+- **Alternative Scenarios**: If the Owner declines advance notifications (`PC-027 = No`), this workflow remains disabled and routine silence is maintained throughout the archive period.
+- **Error / Exception Handling**: If WhatsApp delivery fails (e.g., user blocked business number or number disconnected), system logs delivery failure without crashing or blocking scheduled permanent deletion when the retention period expires.
+- **Relevant Features & Requirements**: `MOD-30`, `MOD-26`, `MOD-28`; `FR-RET-007`, `FR-WA-001`, `FR-WA-004`.

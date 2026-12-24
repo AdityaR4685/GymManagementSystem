@@ -6,7 +6,7 @@
 |---|---|
 | **Document Title** | Software Requirements Specification (SRS) — Gym Management and Fitness Progress Tracking System |
 | **Document ID** | GMS-SRS-001 |
-| **Version** | 1.1 |
+| **Version** | 1.2 |
 | **Preparation Date** | 2026-12-23 |
 | **Status** | Draft – Pending Client Approval |
 | **Prepared By** | Senior Business Analyst & Software Project Manager (Two-Developer Commercial Project Team) |
@@ -18,14 +18,16 @@
 |---|---|---|---|
 | 1.0 | 2026-12-23 | Project Team (BA/PM) | Initial comprehensive Step 1 SRS prepared from owner discovery discussions. |
 | 1.1 | 2026-12-23 | Project Team (BA/PM) | Architecture correction per owner clarification: removed all member website/personal-page access; established single private website for Owner and Authorised Trainers only, plus two-way WhatsApp interaction for all gym members. |
+| 1.2 | 2026-12-23 | Project Team (BA/PM) | Added Member Subscription Lifecycle, Restricted Archive Period, Reactivation, Legal Retention Exceptions, Backup Reconciliation, and Automatic Permanent Deletion requirements (`FR-RET-001`–`FR-RET-009`, `PC-025`–`PC-033`) with proposed 90-day retention period marked `PROPOSED / PENDING APPROVAL`. |
 
 ### Requirement Status Labels Used Throughout This Document
 
-Every requirement, feature, or technical decision in this documentation set uses one of the following four classification labels:
+Every requirement, feature, or technical decision in this documentation set uses one of the following classification labels:
 
 - **CONFIRMED**: Explicitly requested by the gym owner during requirements discussions.
-- **PROPOSED**: Suggested by the project team as a design, architectural, or implementation approach; requires owner review.
-- **PENDING**: Open business or operational decision awaiting confirmation from the gym owner (cross-referenced to Section 24).
+- **PROPOSED**: Suggested by the project team as an architectural, retention default, or implementation approach; requires owner review.
+- **PENDING APPROVAL** (or **PENDING**): Open business, policy, or operational decision awaiting explicit confirmation from the gym owner (cross-referenced to Section 24).
+- **EXCEPTION**: Requires separate legal, regulatory, or business review (such as statutory/accounting obligations or authorised legal holds).
 - **OUT OF SCOPE**: Explicitly excluded from the currently agreed project scope unless separately contracted.
 
 ---
@@ -103,6 +105,7 @@ To satisfy both strict website privacy and member interactivity, all member-faci
 | Charts & Visualisations | Recharts | PROPOSED |
 | PDF Report Generation | Suitable Node.js PDF generation library | PROPOSED |
 | WhatsApp Messaging | Official WhatsApp Business Cloud API | PROPOSED |
+| Background Jobs & Scheduler | Redis and BullMQ (`PROPOSED`) | PROPOSED |
 | Source-Code Management | Git and GitHub | PROPOSED |
 | Hosting | VPS or suitable cloud hosting | PROPOSED |
 
@@ -136,6 +139,7 @@ To satisfy both strict website privacy and member interactivity, all member-faci
 13. Monthly performance analysis (attendance, workout completion, strength, body progress, estimated calories, consistency) with factual, editable trainer observations and downloadable/WhatsApp-delivered PDF reports.
 14. Restricted-access health information management with consent and non-medical disclaimers.
 15. Official two-way WhatsApp Business Platform integration supporting incoming and outgoing text/media, member number identification, validation, duplicate protection, incoming/outgoing history, and failure/retry handling.
+16. **Member Data Retention and Automatic Deletion Management (`CONFIRMED` lifecycle; 90-day duration `PROPOSED / PENDING APPROVAL`)**: Four-stage subscription lifecycle (`ACTIVE`, `ARCHIVED / RETENTION PERIOD ACTIVE`, `PENDING_DELETION`, `DELETED`), stopping routine WhatsApp/workout schedules upon discontinuation, restricted archive access, reactivation before deletion, legal retention exceptions, backup reconciliation, and automatic permanent deletion of member-owned database records, stored WhatsApp data, and private cloud files while preserving shared exercise library resources.
 
 ---
 
@@ -216,11 +220,11 @@ To satisfy both strict website privacy and member interactivity, all member-faci
   - **Expected Outcome**: Trainers can access the website only while active and within owner-configured permissions.
   - **Acceptance Criteria**: Deactivating a trainer immediately revokes website access while preserving historical records attributed to that trainer.
 
-- **FR-AUTH-005 — Deactivation Without Record Deletion** `[CONFIRMED]`
-  - **Description**: Deactivating a trainer account must revoke website login immediately; deactivating a member profile must pause automated outgoing WhatsApp messages and stop accepting incoming WhatsApp workout/holiday/weight/photo submissions into active workflows without deleting historical records.
-  - **Actors**: Owner, Trainer (for members).
-  - **Expected Outcome**: Access/interaction stops immediately while 100% of historical logs remain intact for reporting and audit.
-  - **Acceptance Criteria**: Deactivated member receives no automated daily WhatsApp messages and incoming messages from that number are flagged/ignored rather than altering active plans; profile remains searchable under inactive filter.
+- **FR-AUTH-005 — Deactivation & Discontinuation Without Immediate Record Deletion** `[CONFIRMED]`
+  - **Description**: Deactivating a trainer account must revoke website login immediately; discontinuing or deactivating a member profile must transition the member into the archived retention lifecycle (`FR-RET-001`), pause/stop scheduled outgoing workout and diet WhatsApp messages, cancel pending non-essential notifications, and stop accepting incoming WhatsApp workout/holiday/weight/photo submissions as active-member data, while preserving existing records during the approved retention period (`PENDING APPROVAL`) until either reactivation (`FR-RET-004`) or permanent deletion (`FR-RET-002`).
+  - **Actors**: Owner, Trainer (for members), System.
+  - **Expected Outcome**: Access and routine automation stop immediately while records remain preserved in restricted archive during the approved retention period.
+  - **Acceptance Criteria**: Archived/discontinued member receives no daily workout or diet WhatsApp messages, cannot receive new active workout assignments unless reactivated, and remains accessible only to authorised personnel (`PC-030`) during the retention period.
 
 ### 11.2 Member Registration and Management (`FR-MEM`)
 
@@ -568,10 +572,75 @@ To satisfy both strict website privacy and member interactivity, all member-faci
   - **Acceptance Criteria**: Settings changes persist and apply cleanly to subsequent operations.
 
 - **FR-SET-002 — Audit History for Important Modifications** `[PROPOSED]`
-  - **Description**: The system should maintain an immutable audit log recording actor, timestamp, entity, and summary of changes for critical operations (member creation/deactivation, health record edits, workout/diet customisations, holiday/schedule overrides, progression approvals, report approvals).
+  - **Description**: The system should maintain an immutable audit log recording actor, timestamp, entity, and summary of changes for critical operations (member creation/deactivation, health record edits, workout/diet customisations, holiday/schedule overrides, progression approvals, report approvals, retention policy updates, legal holds, and reactivation/deletion events).
   - **Actors**: System, Owner.
   - **Expected Outcome**: Accountability and traceability across trainer and owner actions.
   - **Acceptance Criteria**: Owner can inspect change history for critical records.
+
+### 11.13 Member Subscription Lifecycle, Data Retention & Automatic Deletion (`FR-RET`)
+
+#### Four-Stage Member Data Lifecycle (`CONFIRMED` Lifecycle / 90-Day Duration `PROPOSED / PENDING APPROVAL`)
+
+| Stage | Status Label | Behaviour & Access Rules |
+|---|---|---|
+| **Stage 1: Active Member** | `ACTIVE` | Profile visible to authorised trainers; workout & diet plans assigned; daily WhatsApp messages sent per preferences; attendance, workouts, weights, measurements, photos, and monthly reports maintained normally. |
+| **Stage 2: Subscription Discontinued** | `INACTIVE` / `ARCHIVED` *(Retention Period Active)* | Triggered on subscription expiry or formal discontinuation. Status moves off active lists; records discontinuation/end date and archive timestamp; stops future scheduled workout/diet WhatsApp messages, cancels pending non-essential workout notifications, stops automatic workout scheduling, prevents new workout assignments unless reactivated, and blocks new routine WhatsApp progress submissions as active-member data. Existing history is preserved. |
+| **Stage 3: Restricted Archive Period** | `PENDING_DELETION` | Proposed duration: **90 days** (`PROPOSED / PENDING APPROVAL` `PC-025`). Member excluded from normal active-member views; records remain stored and accessible only to authorised Owner/permitted Trainers (`PC-030`). Daily workout/diet automation disabled; no unnecessary WhatsApp messages sent. Website clearly displays membership status, subscription end date, archive date, scheduled deletion date, remaining retention days, and deletion status. |
+| **Stage 4: Automatic Deletion** | `DELETED` | Triggered automatically via scheduled background job once approved retention period expires (unless reactivated or under `EXCEPTION` legal hold). Permanently removes member-owned PostgreSQL records, private cloud files (photos, videos, PDFs), and stored WhatsApp copies/media/PII payloads. Shared exercise library photos/videos are **never** deleted. |
+
+- **FR-RET-001 — Member Archiving Upon Subscription Discontinuation** `[CONFIRMED]`
+  - **Description**: When a member's subscription expires or is formally discontinued, the system must immediately transition the member out of `ACTIVE` status into `ARCHIVED` (`PENDING_DELETION`), record the subscription end/discontinuation date and archive timestamp, remove the member from active-member views, disable future scheduled workout/diet WhatsApp messages, cancel pending non-essential notifications, stop automatic workout scheduling, prevent new active workout assignments unless reactivated, and prevent incoming WhatsApp progress replies from updating active-member workflows.
+  - **Actors**: Owner, Authorised Trainer (manual discontinuation), System (expiry transition).
+  - **Expected Outcome**: Discontinued members immediately enter restricted archive with all routine automation halted and historical data preserved for the approved retention period.
+  - **Acceptance Criteria**: Discontinuing a member stops daily WhatsApp sends immediately, hides the member from default active lists, calculates `deletion_scheduled_at` from the approved policy (`PC-025`, `PC-026`), and retains all historical workouts, weights, measurements, photos, and reports during the retention period.
+
+- **FR-RET-002 — Automatic Permanent Deletion After Approved Retention Period** `[CONFIRMED / 90-Day Default PROPOSED / PENDING APPROVAL]`
+  - **Description**: When a member's approved retention period (proposed default: **90 days** after subscription expiry or confirmed discontinuation, `PENDING APPROVAL` `PC-025`, `PC-026`) expires and no reactivation or legal retention exception (`FR-RET-008`) applies, a scheduled backend job (Redis + BullMQ `PROPOSED`) must automatically permanently delete all personal member records from PostgreSQL—including name, mobile number, DOB/age, fitness goals, food preferences, health information, contact details, member-specific workout/diet plans, workout sessions, completed sets, actual reps/weights, strength history, attendance history, leave requests, weight logs, body measurements, calorie estimates, trainer remarks, and application-stored member WhatsApp message history and personally identifiable webhook payloads.
+  - **Actors**: System (authorised scheduled deletion worker only — never a publicly accessible endpoint).
+  - **Expected Outcome**: All eligible discontinued member personal records are permanently purged from the primary database without leaving orphaned personal data.
+  - **Acceptance Criteria**: Eligible archived member past `deletion_scheduled_at` (with no reactivation or legal hold) has all member-owned database rows permanently deleted without using uncontrolled cascades that could touch shared templates or exercise library tables.
+
+- **FR-RET-003 — Permanent Deletion of Private Member Media, Reports & Shared Resource Protection** `[CONFIRMED]`
+  - **Description**: During permanent deletion (`FR-RET-002`), the system must delete actual physical files in private cloud object storage—including Front, Side, and Back progress photographs, any member-uploaded videos, generated member-specific PDF reports, and member-submitted WhatsApp media attachments—alongside database file references. Shared gym Exercise Library photographs and videos (`MOD-05`, `MOD-06`) and common workout/diet templates must **never** be deleted when a member discontinues or is deleted.
+  - **Actors**: System (deletion worker).
+  - **Expected Outcome**: Zero orphaned private member files remain in cloud storage, while shared gym exercise assets remain 100% intact.
+  - **Acceptance Criteria**: Post-deletion verification confirms private bucket keys for that member return not-found while all shared `exercise_media` and `workout_templates` / `diet_templates` remain unaffected.
+
+- **FR-RET-004 — Member Reactivation Before Scheduled Deletion** `[CONFIRMED]`
+  - **Description**: If a discontinued member rejoins during the restricted archive period before permanent deletion executes, the Owner or Authorised Trainer must be able to locate the archived profile (via registered mobile number or approved identifier), verify identity, reactivate the existing profile, cancel the scheduled deletion job, update subscription start/end dates, restore `ACTIVE` status, preserve all previous workout/weight/measurement/photo history, assign new plans if needed, and resume WhatsApp communication after confirming opt-in consent. No duplicate member profile should be created when identity is verified. After permanent deletion is `COMPLETED`, restoration is not guaranteed and a returning individual must be registered as a new member (unless separate legally required records exist).
+  - **Actors**: Owner, Authorised Trainer, System.
+  - **Expected Outcome**: Returning members within the retention window seamlessly keep their history without duplicate profiles.
+  - **Acceptance Criteria**: Reactivating a `PENDING_DELETION` member cancels any queued deletion job, clears scheduled deletion flags, restores `ACTIVE` visibility, and retains 100% of prior history.
+
+- **FR-RET-005 — Deletion Job Failure Handling & Safe Retries** `[CONFIRMED / PROPOSED]`
+  - **Description**: If any step of the automatic deletion job (e.g., private object storage API timeout or database lock) fails, the system must **not** falsely mark deletion as `COMPLETED`. It must transition deletion status to `FAILED`, record diagnostic error details, retry safely with idempotent/non-duplicating steps (Redis + BullMQ backoff `PROPOSED`), and surface unresolved failures for administrator review.
+  - **Actors**: System (worker), Owner / Authorised Admin.
+  - **Expected Outcome**: Partial failures never leave silent orphaned files or corrupt state, and failed deletions are safely retried or escalated.
+  - **Acceptance Criteria**: Simulated storage deletion failure marks status `FAILED` (not `COMPLETED`), preserves remaining deletion manifest for safe idempotent retry, and appears in the administrator failure queue.
+
+- **FR-RET-006 — Administrator Deletion-Status Monitoring & Restricted Archive View** `[CONFIRMED]`
+  - **Description**: The private management website must provide authorised staff (`PC-030`) with a restricted Archived Members view and Owner/Admin deletion monitoring dashboard displaying membership status, subscription end/discontinuation date, archive date, scheduled deletion date, remaining retention days, deletion status (`NOT_SCHEDULED`, `PENDING`, `PROCESSING`, `COMPLETED`, `FAILED`), and retry controls for failed deletions.
+  - **Actors**: Owner, Authorised Trainer (subject to `PC-030`).
+  - **Expected Outcome**: Complete operational transparency over upcoming and failed deletions.
+  - **Acceptance Criteria**: Archived view displays accurate countdown days remaining and filters `PENDING` / `FAILED` / `EXCEPTION` records cleanly.
+
+- **FR-RET-007 — Advance WhatsApp Deletion Notification** `[PENDING APPROVAL PC-027, PC-028, PC-029]`
+  - **Description**: Consider sending an advance WhatsApp notification before permanent deletion informing the discontinued member that their stored personal records will be removed after the configured period unless membership is renewed (e.g., *"नमस्कार! आपल्या जिमची सदस्यता बंद झाल्यामुळे आपली जुनी वैयक्तिक माहिती ठरवलेल्या कालावधीनंतर हटवली जाणार आहे. सदस्यत्व पुन्हा सुरू करायचे असल्यास कृपया जिमशी संपर्क साधा."*). Whether notifications are sent, lead days before deletion, single vs. multiple reminders, and whether members can request an extension remain `PENDING APPROVAL`.
+  - **Actors**: System (if approved), Member (receives on WhatsApp).
+  - **Expected Outcome**: Clear member communication prior to permanent deletion if approved by the gym owner.
+  - **Acceptance Criteria**: Configurable/toggleable feature disabled or gated until owner confirms `PC-027`–`PC-029` and Meta template approval (`PC-012`).
+
+- **FR-RET-008 — Centralised Retention Policy Configuration & Legal Retention Exceptions** `[PROPOSED / PENDING APPROVAL / EXCEPTION]`
+  - **Description**: The Gym Owner should manage a centralised retention policy (policy name, retention duration in days, effective date, approval status, last updated date) rather than ad-hoc per-member durations, and must be able to place or manage **Legal Retention Exceptions / Legal Holds** (`EXCEPTION`) on specific records or categories (e.g., applicable financial/accounting records separated from fitness/health data) that must not be purged by the generic retention timer. The system must not invent statutory Indian retention periods or claim a blanket 90-day legal mandate.
+  - **Actors**: Owner (or authorised legal/compliance approver per `PC-031`).
+  - **Expected Outcome**: Policy-driven governance ensuring legally required records are never wiped prematurely while fitness/health data follows owner-approved retention.
+  - **Acceptance Criteria**: Records marked under an active legal hold or separated statutory category are skipped by the automatic deletion worker and logged as `EXCEPTION` until the hold is lifted.
+
+- **FR-RET-009 — Minimal Deletion Audit Record** `[PROPOSED]`
+  - **Description**: Upon completing permanent deletion (`COMPLETED`), the system should write a minimal, non-PII deletion audit record (e.g., internal reference/anonymised hash, deletion completion timestamp, policy applied, job ID, and count of purged records/files) without retaining the member's name, mobile number, health notes, or photos.
+  - **Actors**: System.
+  - **Expected Outcome**: Proof that scheduled deletion occurred without defeating deletion by storing personal data inside the audit log.
+  - **Acceptance Criteria**: Post-deletion audit entry confirms deletion occurred while containing zero personal profile, health, contact, or photo data.
 
 ---
 
@@ -583,8 +652,8 @@ To satisfy both strict website privacy and member interactivity, all member-faci
 | **NFR-SEC-002** | Security | CONFIRMED | **Role-Based Access & Website Boundary**: Every website route, API endpoint, and media request must validate authenticated Owner or Trainer identity and role permissions. Gym members have zero website accounts, passwords, or web access. |
 | **NFR-SEC-003** | Privacy & Security | CONFIRMED | **Private Photo & Video Storage**: Member progress photographs (including media received via WhatsApp), health records, and private PDF reports must be stored in private cloud object storage and accessed on the website only via short-lived signed URLs or authenticated backend proxies. Public directory listing or unauthenticated URLs are prohibited. |
 | **NFR-SEC-004** | Compliance / Ethics | CONFIRMED | **Consent & Medical Disclaimers**: WhatsApp messaging and sensitive health/photo recording require explicit consent flags. Calorie values must be marked as estimates, and the UI/PDFs must avoid diagnostic or medical cure claims. |
-| **NFR-SEC-005** | Auditability | PROPOSED | **Audit Trail & Soft Deactivation**: Critical modifications must be logged with user and timestamp; accounts must be deactivated rather than hard-deleted to preserve historical integrity. |
-| **NFR-REL-001** | Reliability | CONFIRMED / PROPOSED | **Database Backup & Recovery**: Automated scheduled database backups and media storage redundancy must be configured so historical records and photos can be restored in case of failure. Specific RPO/RTO targets are `PENDING` clarification (`PC-021`). |
+| **NFR-SEC-005** | Auditability | PROPOSED | **Audit Trail, Minimal Deletion Logs & PII Scrubbing**: Critical modifications must be logged with user and timestamp. Application logs, caches, and Redis/BullMQ job payloads must avoid retaining sensitive PII indefinitely, and permanent deletion (`FR-RET-009`) must record only minimal non-PII confirmation metadata. |
+| **NFR-REL-001** | Reliability | CONFIRMED / PROPOSED | **Database Backup, Retention & Deletion Reconciliation**: Automated scheduled database backups and media storage redundancy must be configured with a defined backup retention period (`PENDING APPROVAL` `PC-032`). Because deleted member records may persist temporarily in prior backup snapshots until snapshots expire, backup restoration procedures must prevent deleted members from being unintentionally restored as active data and must reapply pending/completed deletion reconciliation records post-restore. |
 | **NFR-REL-002** | Reliability | CONFIRMED | **External API Resilience**: WhatsApp Business Cloud API outages or rate limits must be caught gracefully, logged with failure reasons, and queued for safe retry without crashing core gym dashboard workflows. |
 | **NFR-USE-001** | Usability | CONFIRMED | **Responsive Private Website & Clear WhatsApp UX**: The private management website must work smoothly on desktop and tablet screens (and responsive mobile browsers) used daily by the Owner and Trainers, while member interactions via WhatsApp must use concise, mobile-friendly interactive or structured messages. |
 | **NFR-USE-002** | Usability / I18n | CONFIRMED | **Multilingual / Unicode Support**: All text inputs, database fields, WhatsApp templates, and PDF report generators must fully support UTF-8 including Marathi (Devanagari script) and English text. |
@@ -610,6 +679,7 @@ To satisfy both strict website privacy and member interactivity, all member-faci
 11. **Body Metrics & Progress Photos**: Timestamped weight entries (with `Member-WhatsApp` vs. `Trainer-Verified` source), monthly measurements (Weight, Waist, Chest, Arms, Thighs, custom fields), and monthly Front/Side/Back private photo references (storing Member ID, Month, Photo Type, Upload Date, and Trainer Review Status).
 12. **Monthly Analyses & PDF Reports**: Monthly compiled stats, draft/edited observations, trainer comments, next-month suggestions, approval status, generated PDF reference.
 13. **Two-Way WhatsApp Message Logs & Conversation State**: Recipient/sender member, direction (`Inbound` / `Outbound`), message type, template/payload reference, platform message ID (for duplicate protection), scheduled/sent/received timestamp, delivery/processing status, error code/details, retry count, and active multi-step conversation state.
+14. **Subscription Lifecycle, Retention Policy, Deletion Jobs & Legal Exceptions**: Membership status, subscription start/end dates, discontinuation/archive timestamps, approved central retention policy metadata, scheduled deletion dates and job states, reactivation history, legal hold/exception records, and minimal non-PII deletion confirmation logs.
 
 ---
 
@@ -643,15 +713,18 @@ To satisfy both strict website privacy and member interactivity, all member-faci
 
 ---
 
-## 17. Privacy and Security Requirements
+## 17. Privacy, Data Retention, Backups & External Service Limitations
 
-**CONFIRMED**:
+**CONFIRMED / PROPOSED / EXCEPTION**:
 - Member photographs, body measurements, and health records are classified as **Sensitive Personal Data**.
 - Explicit consent must be recorded for WhatsApp communication and health/photo tracking.
-- Access to automated WhatsApp dispatches and active incoming submission processing is immediately revocable via member deactivation (`FR-AUTH-005`), while trainer website access is revocable via trainer deactivation.
+- Access to automated WhatsApp dispatches and active incoming submission processing is immediately halted upon subscription discontinuation (`FR-RET-001`), while trainer website access is revocable via trainer deactivation.
 - No personal progress photograph may ever be published publicly, exposed on an unauthenticated URL, or sent to other members.
 - The system must include clear non-medical disclaimers on health notes, diet plans, and calorie estimates, ensuring no automated medical diagnosis or treatment claims are made.
-- Audit trails (`PROPOSED`) and regular encrypted backups (`FR-SET-002`, `NFR-REL-001`) protect data integrity and accountability.
+- **Comprehensive Permanent Deletion Scope (`FR-RET-002`, `FR-RET-003`)**: When retention expires, permanent deletion covers PostgreSQL member records, private cloud progress photographs, member-uploaded videos, generated member PDFs, stored WhatsApp media attachments, application caches, Redis/BullMQ job payloads, and PII-containing application logs (via log rotation/scrubbing). Shared gym exercise library photos/videos and templates are strictly preserved.
+- **Backup Snapshots & Deletion Reconciliation (`NFR-REL-001`)**: Deleted member data may remain temporarily inside existing encrypted backup snapshots until those snapshots expire according to the approved backup retention window (`PC-032`). Restoration runbooks must maintain a minimal deletion reconciliation registry (non-PII member UUID/tombstone) so restored backups never resurrect deleted members as active records and immediately re-purge deleted data.
+- **External WhatsApp / Meta Platform Limitations (`CONFIRMED` Constraint)**: Deletion from the gym's PostgreSQL database and private cloud storage **does not** automatically delete messages, photographs, or PDFs already delivered to a member's personal WhatsApp device or copies retained independently by Meta/WhatsApp under Meta's platform policies.
+- **Legal & Regulatory Review (`EXCEPTION`)**: The proposed 90-day retention period is **not** presented as a mandatory statutory duration under Indian law. Financial/accounting records (if any are ever managed, `PC-033`) and records under an authorised legal hold must be separated from fitness/health data and reviewed/approved by the gym owner against applicable data protection and record-keeping laws.
 
 ---
 
@@ -715,6 +788,7 @@ The Step 1 Requirements and resulting application will be evaluated against the 
 6. **Accurate Tracking & Non-Assumption**: Delivering/reading a WhatsApp workout never auto-marks sets complete; planned rest days are never counted as absences; calories are clearly marked as estimates; weight entries distinguish `Member-WhatsApp` vs. `Trainer-Verified` sources; incoming monthly photos preserve history and support trainer classification review.
 7. **Monthly Analysis & PDF Accuracy**: End-of-month analysis accurately aggregates all 6 dimensions, supports editable observations (including Marathi UTF-8 text), and exports a complete 12-section PDF delivered directly via WhatsApp.
 8. **WhatsApp Compliance & Auditability**: Messages send only to consented active members without duplicates, with complete incoming/outgoing history and working retry for failed outbound messages.
+9. **Member Retention, Reactivation & Permanent Deletion Verified**: Discontinuing a member stops daily WhatsApp automation immediately and moves the member to restricted archive (`PENDING_DELETION`); reactivation before deletion cancels scheduled deletion and preserves history without duplicate profiles; expired retention triggers scheduled deletion across PostgreSQL and private cloud storage without deleting shared exercise media; deletion failures retry safely; legal holds prevent deletion; and minimal non-PII deletion logs + backup reconciliation rules are verified.
 
 ---
 
@@ -747,7 +821,16 @@ All unresolved business, operational, and policy questions are logged below, alo
 | **PC-021** | What are the acceptable response-time expectations, backup retention period, and hosting budget? | Defines concrete SLA targets (`NFR-PER-001`, `NFR-REL-001`) and VPS/cloud tier selection. | `NFR-PER-001`, `NFR-REL-001` | PENDING |
 | **PC-022** | Which calorie estimation reference (e.g., standard MET values) and gym-specific body measurements should be configured? | Finalises `FR-LOG-005` estimation formula constants and `FR-PRO-003` default measurement fields. | `FR-LOG-005`, `FR-PRO-003` | PENDING |
 | **PC-023** | For two-way WhatsApp workout logging and weight/holiday replies, does the owner prefer WhatsApp interactive buttons/lists (subject to Meta limits), structured text commands, or guided multi-step replies? | Directly shapes incoming parser logic, conversation state design, and Meta API feature requirements. | `FR-WA-007`, `FR-LOG-002`, `FR-LOG-003` | PENDING |
-| **PC-024** | How should the system respond when an unrecognised or unregistered phone number messages the gym's WhatsApp Business number? | Ensures unknown inquiries do not trigger errors or leak member workflows while maintaining polite gym communication. | `FR-WA-006` | PENDING |
+| **PC-024** | How should the system respond when an unrecognised or unregistered phone number messages the gym's WhatsApp Business number? | Ensures unknown inquiries do not trigger errors or leak member workflows while maintaining polite gym communication. | `FR-WA-006` | PENDING APPROVAL |
+| **PC-025** | What is the final approved member data retention period after discontinuation? *(Proposed default: **90 days**; NOT a confirmed policy or statutory claim.)* | Governs central retention policy configuration and `deletion_scheduled_at` calculations. | `FR-RET-002`, `FR-RET-008` | **PENDING APPROVAL** |
+| **PC-026** | Should the retention countdown start from the subscription expiry date (`subscription_end_date`) or the formal discontinuation/cancellation date (`discontinued_at`)? | Determines exact start anchor for calculating `deletion_scheduled_at`. | `FR-RET-001`, `FR-RET-002` | **PENDING APPROVAL** |
+| **PC-027** | Should discontinued members receive an advance WhatsApp notification before permanent deletion? | Determines whether `FR-RET-007` outbound template dispatch is enabled and requires Meta template approval. | `FR-RET-007` | **PENDING APPROVAL** |
+| **PC-028** | If advance deletion notifications are enabled, how many days before scheduled deletion should the notice be sent, and should it be sent once or multiple times? | Governs BullMQ notification scheduling and Meta template messaging frequency. | `FR-RET-007` | **PENDING APPROVAL** |
+| **PC-029** | Should a member be allowed to request a retention extension (or should reactivation be the only way to stop deletion)? | Impacts WhatsApp reply options and trainer approval flows during the archive period. | `FR-RET-007`, `FR-RET-004` | **PENDING APPROVAL** |
+| **PC-030** | Which website users (Gym Owner only, or both Owner and Authorised Trainers) may view archived members (`PENDING_DELETION`) during the retention period? | Controls RBAC access to archived member profiles, photos, and reports. | `FR-RET-006`, `FR-AUTH-002` | **PENDING APPROVAL** |
+| **PC-031** | Who has authority to place, review, and lift a Legal Retention Exception / Legal Hold (`EXCEPTION`)? | Prevents premature deletion while restricting override authority to authorised roles (e.g., Owner only). | `FR-RET-008` | **PENDING APPROVAL** |
+| **PC-032** | What is the final approved backup snapshot retention duration (e.g., 14/30/90 days) for PostgreSQL and private object storage? | Defines how long deleted member data may persist in encrypted backup snapshots before natural expiry and reconciliation. | `NFR-REL-001`, `FR-RET-002` | **PENDING APPROVAL** |
+| **PC-033** | Are any non-fitness financial or accounting records managed by this application, or remain strictly external (`PC-017`)? | Ensures statutory financial records (if ever included) are separated from fitness/health deletion rules (`EXCEPTION`). | `FR-RET-008`, Scope | **PENDING APPROVAL** |
 
 ---
 
