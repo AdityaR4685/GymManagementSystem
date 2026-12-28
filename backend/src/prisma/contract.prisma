@@ -1,0 +1,250 @@
+// use prisma-8
+
+capabilities {
+  +postgres18
+  +postgresDriver
+}
+
+// Phase 1 Core Models — Gym Management System (Database Design v1.3)
+
+model User {
+  id           Uuid              @id @default(sql`gen_random_uuid()`)
+  fullName     Varchar(120)      @map("full_name")
+  email        Varchar(180)      @unique
+  phoneE164    Varchar(20)?      @unique @map("phone_e164")
+  passwordHash Text              @map("password_hash")
+  role         Varchar(20)
+  isActive     Boolean           @default(true) @map("is_active")
+  lastLoginAt  TimestamptzJsDate? @map("last_login_at")
+  createdAt    TimestamptzJsDate @default(now()) @onCreate(now()) @map("created_at")
+  updatedAt    TimestamptzJsDate @default(now()) @onCreate(now()) @onUpdate(now()) @map("updated_at")
+
+  trainerProfile           Trainer?
+  sessions                 UserSession[]
+  updatedGymSettings       GymSettings[]
+  updatedRetentionPolicies RetentionPolicy[]
+  createdMembers           Member[]             @relation("MemberCreatedBy")
+  changedMemberGoals       MemberGoal[]
+  recordedHealthRecords    MemberHealthRecord[]
+  recordedConsents         MemberConsent[]
+
+  @@check(expression: sql`role IN ('OWNER', 'TRAINER')`, name: "chk_users_role")
+  @@map("users")
+}
+
+model Trainer {
+  id                 Uuid              @id @default(sql`gen_random_uuid()`)
+  userId             Uuid              @unique @map("user_id")
+  specialisation     Varchar(120)?
+  canManageExercises Boolean           @default(true) @map("can_manage_exercises")
+  canManageTemplates Boolean           @default(false) @map("can_manage_templates")
+  canApproveReports  Boolean           @default(true) @map("can_approve_reports")
+  createdAt          TimestamptzJsDate @default(now()) @onCreate(now()) @map("created_at")
+  updatedAt          TimestamptzJsDate @default(now()) @onCreate(now()) @onUpdate(now()) @map("updated_at")
+
+  user            User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  assignedMembers Member[] @relation("AssignedTrainer")
+
+  @@map("trainers")
+}
+
+model UserSession {
+  id               Uuid              @id @default(sql`gen_random_uuid()`)
+  userId           Uuid              @map("user_id")
+  tokenFamilyId    Uuid              @map("token_family_id")
+  refreshTokenHash Varchar(128)      @unique @map("refresh_token_hash")
+  expiresAt        TimestamptzJsDate @map("expires_at")
+  revokedAt        TimestamptzJsDate? @map("revoked_at")
+  revokeReason     Varchar(40)?      @map("revoke_reason")
+  userAgent        Varchar(255)?     @map("user_agent")
+  createdAt        TimestamptzJsDate @default(now()) @onCreate(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId, revokedAt], map: "user_sessions_user_id_revoked_at_idx")
+  @@index([tokenFamilyId], map: "user_sessions_token_family_id_idx")
+  @@map("user_sessions")
+}
+
+model GymSettings {
+  id                             Uuid              @id @default(sql`gen_random_uuid()`)
+  singletonKey                   Boolean           @unique @default(true) @map("singleton_key")
+  gymName                        Varchar(150)      @default("Gym") @map("gym_name")
+  timezone                       Varchar(64)       @default("Asia/Kolkata")
+  trainerMemberScope             Varchar(30)       @default("ASSIGNED_ONLY") @map("trainer_member_scope")
+  archivedMemberAccessScope      Varchar(35)       @default("OWNER_ONLY") @map("archived_member_access_scope")
+  allowSharedWhatsappNumbers     Boolean           @default(false) @map("allow_shared_whatsapp_numbers")
+  defaultRecoveryHours           Int4              @default(48) @map("default_recovery_hours")
+  customMeasurementFields        Jsonb             @default(json`[]`) @map("custom_measurement_fields")
+  whatsappDailySendTime          TimeString        @default(time`06:00:00`) @map("whatsapp_daily_send_time")
+  whatsappLanguageMode           Varchar(20)       @default("MIXED") @map("whatsapp_language_mode")
+  whatsappReplyMode              Varchar(30)       @default("GUIDED_INTERACTIVE") @map("whatsapp_reply_mode")
+  unknownNumberPolicy            Varchar(30)       @default("AUTO_REPLY_CONTACT_DESK") @map("unknown_number_policy")
+  webhookRawPayloadRetentionDays Int4              @default(30) @map("webhook_raw_payload_retention_days")
+  messageContentRetentionDays    Int4?             @map("message_content_retention_days")
+  unknownSenderRetentionDays     Int4              @default(30) @map("unknown_sender_retention_days")
+  metaGraphApiVersion            Varchar(20)?      @map("meta_graph_api_version")
+  wabaPhoneNumberId              Varchar(64)?      @map("waba_phone_number_id")
+  wabaBusinessAccountId          Varchar(64)?      @map("waba_business_account_id")
+  wabaAccessTokenEnc             Text?             @map("waba_access_token_enc")
+  wabaAppSecretEnc               Text?             @map("waba_app_secret_enc")
+  updatedByUserId                Uuid?             @map("updated_by_user_id")
+  updatedAt                      TimestamptzJsDate @default(now()) @onCreate(now()) @onUpdate(now()) @map("updated_at")
+
+  updatedByUser User? @relation(fields: [updatedByUserId], references: [id], onDelete: Restrict)
+
+  @@check(expression: sql`singleton_key = TRUE`, name: "chk_gym_settings_singleton_key")
+  @@check(expression: sql`trainer_member_scope IN ('ASSIGNED_ONLY', 'ALL_MEMBERS')`, name: "chk_gym_settings_trainer_member_scope")
+  @@check(expression: sql`archived_member_access_scope IN ('OWNER_ONLY', 'OWNER_AND_PERMITTED_TRAINERS')`, name: "chk_gym_settings_archived_member_access_scope")
+  @@check(expression: sql`webhook_raw_payload_retention_days > 0`, name: "chk_gym_settings_webhook_retention_days")
+  @@check(expression: sql`message_content_retention_days IS NULL OR message_content_retention_days > 0`, name: "chk_gym_settings_message_retention_days")
+  @@check(expression: sql`unknown_sender_retention_days > 0`, name: "chk_gym_settings_unknown_sender_retention_days")
+  @@map("gym_settings")
+}
+
+model RetentionPolicy {
+  id                             Uuid              @id @default(sql`gen_random_uuid()`)
+  policyName                     Varchar(120)      @default("Standard Member Data Retention Policy") @map("policy_name")
+  retentionDurationDays          Int4              @default(90) @map("retention_duration_days")
+  countdownAnchor                Varchar(30)       @default("DISCONTINUED_AT") @map("countdown_anchor")
+  advanceNoticeEnabled           Boolean           @default(false) @map("advance_notice_enabled")
+  advanceNoticeDaysBefore        Int4?             @map("advance_notice_days_before")
+  advanceNoticeMaxSends          Int2              @default(1) @map("advance_notice_max_sends")
+  extensionAllowed               Boolean           @default(false) @map("extension_allowed")
+  maxBackupRetentionDays         Int4?             @map("max_backup_retention_days")
+  reconciliationSafetyMarginDays Int4              @default(7) @map("reconciliation_safety_margin_days")
+  externalReconciliationTtlDays  Int4?             @map("external_reconciliation_ttl_days")
+  auditLogRetentionDays          Int4              @default(365) @map("audit_log_retention_days")
+  effectiveDate                  DateString        @map("effective_date")
+  approvalStatus                 Varchar(25)       @default("PENDING_APPROVAL") @map("approval_status")
+  isCurrent                      Boolean           @default(false) @map("is_current")
+  updatedByUserId                Uuid              @map("updated_by_user_id")
+  createdAt                      TimestamptzJsDate @default(now()) @onCreate(now()) @map("created_at")
+  updatedAt                      TimestamptzJsDate @default(now()) @onCreate(now()) @onUpdate(now()) @map("updated_at")
+
+  updatedByUser User     @relation(fields: [updatedByUserId], references: [id], onDelete: Restrict)
+  members       Member[]
+
+  @@check(expression: sql`retention_duration_days >= 0`, name: "chk_retention_policies_duration_days")
+  @@check(expression: sql`countdown_anchor IN ('SUBSCRIPTION_END_DATE', 'DISCONTINUED_AT')`, name: "chk_retention_policies_countdown_anchor")
+  @@check(expression: sql`advance_notice_days_before IS NULL OR advance_notice_days_before > 0`, name: "chk_retention_policies_advance_notice_days")
+  @@check(expression: sql`max_backup_retention_days IS NULL OR max_backup_retention_days > 0`, name: "chk_retention_policies_max_backup_days")
+  @@check(expression: sql`reconciliation_safety_margin_days >= 1`, name: "chk_retention_policies_safety_margin_days")
+  @@check(expression: sql`external_reconciliation_ttl_days IS NULL OR (max_backup_retention_days IS NOT NULL AND external_reconciliation_ttl_days >= max_backup_retention_days + reconciliation_safety_margin_days)`, name: "chk_retention_policies_external_ttl_days")
+  @@check(expression: sql`audit_log_retention_days > 0`, name: "chk_retention_policies_audit_log_days")
+  @@check(expression: sql`approval_status IN ('PROPOSED', 'PENDING_APPROVAL', 'APPROVED', 'SUPERSEDED')`, name: "chk_retention_policies_approval_status")
+  @@index([isCurrent], unique: true, where: sql`is_current = TRUE`, name: "retention_policies_one_current_idx")
+  @@map("retention_policies")
+}
+
+model Member {
+  id                    Uuid               @id @default(sql`gen_random_uuid()`)
+  memberCode            Varchar(30)        @unique @map("member_code")
+  fullName              Varchar(150)       @map("full_name")
+  whatsappNumberE164    Varchar(20)        @map("whatsapp_number_e164")
+  whatsappMemberPinHash Text?              @map("whatsapp_member_pin_hash")
+  joiningDate           DateString         @map("joining_date")
+  dateOfBirth           DateString?        @map("date_of_birth")
+  ageYears              Int2?              @map("age_years")
+  heightCm              NumericString(5, 2)? @map("height_cm")
+  initialWeightKg       NumericString(5, 2)? @map("initial_weight_kg")
+  activeFitnessGoal     Varchar(20)        @map("active_fitness_goal")
+  fitnessLevel          Varchar(20)        @default("BEGINNER") @map("fitness_level")
+  foodPreference        Varchar(20)        @map("food_preference")
+  membershipStatus      Varchar(20)        @default("ACTIVE") @map("membership_status")
+  subscriptionStartDate DateString         @map("subscription_start_date")
+  subscriptionEndDate   DateString?        @map("subscription_end_date")
+  pausedAt              TimestamptzJsDate? @map("paused_at")
+  discontinuedAt        TimestamptzJsDate? @map("discontinued_at")
+  archivedAt            TimestamptzJsDate? @map("archived_at")
+  retentionPolicyId     Uuid?              @map("retention_policy_id")
+  retentionPeriodDays   Int4?              @map("retention_period_days")
+  deletionScheduledAt   TimestamptzJsDate? @map("deletion_scheduled_at")
+  deletionStatus        Varchar(25)        @default("NOT_SCHEDULED") @map("deletion_status")
+  assignedTrainerId     Uuid?              @map("assigned_trainer_id")
+  createdByUserId       Uuid               @map("created_by_user_id")
+  createdAt             TimestamptzJsDate  @default(now()) @onCreate(now()) @map("created_at")
+  updatedAt             TimestamptzJsDate  @default(now()) @onCreate(now()) @onUpdate(now()) @map("updated_at")
+
+  retentionPolicy RetentionPolicy?    @relation(fields: [retentionPolicyId], references: [id], onDelete: Restrict)
+  // References trainers(user_id) per Design v1.3 §6.1/§6.2; users.role = 'TRAINER' and users.is_active = TRUE require a future SQL trigger/constraint + app validation.
+  assignedTrainer Trainer?            @relation("AssignedTrainer", fields: [assignedTrainerId], references: [userId], onDelete: Restrict)
+  createdByUser   User                @relation("MemberCreatedBy", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  goals           MemberGoal[]
+  healthRecord    MemberHealthRecord?
+  consents        MemberConsent[]
+
+  @@check(expression: sql`age_years > 0 AND age_years < 120`, name: "chk_members_age_years")
+  @@check(expression: sql`active_fitness_goal IN ('MUSCLE_GAIN', 'FAT_LOSS', 'WEIGHT_GAIN')`, name: "chk_members_active_fitness_goal")
+  @@check(expression: sql`fitness_level IN ('BEGINNER', 'INTERMEDIATE', 'ADVANCED')`, name: "chk_members_fitness_level")
+  @@check(expression: sql`food_preference IN ('VEG', 'NON_VEG')`, name: "chk_members_food_preference")
+  @@check(expression: sql`membership_status IN ('ACTIVE', 'INACTIVE', 'ARCHIVED')`, name: "chk_members_membership_status")
+  @@check(expression: sql`retention_period_days >= 0`, name: "chk_members_retention_period_days")
+  @@check(expression: sql`deletion_status IN ('NOT_SCHEDULED', 'PENDING', 'HOLD_APPLIED', 'PROCESSING', 'FAILED')`, name: "chk_members_deletion_status")
+  @@check(expression: sql`(membership_status IN ('ACTIVE', 'INACTIVE') AND deletion_status = 'NOT_SCHEDULED' AND deletion_scheduled_at IS NULL) OR membership_status = 'ARCHIVED'`, name: "chk_members_deletion_lifecycle")
+  @@index([membershipStatus, assignedTrainerId], map: "members_membership_status_assigned_trainer_id_idx")
+  @@index([deletionScheduledAt], where: sql`membership_status = 'ARCHIVED'`, name: "members_archived_deletion_scheduled_at_idx")
+  @@index([whatsappNumberE164], map: "members_whatsapp_number_e164_idx")
+  @@map("members")
+}
+
+model MemberGoal {
+  id              Uuid              @id @default(sql`gen_random_uuid()`)
+  memberId        Uuid              @map("member_id")
+  fitnessGoal     Varchar(20)       @map("fitness_goal")
+  effectiveFrom   DateString        @map("effective_from")
+  effectiveTo     DateString?       @map("effective_to")
+  isCurrent       Boolean           @default(true) @map("is_current")
+  changeReason    Text?             @map("change_reason")
+  changedByUserId Uuid              @map("changed_by_user_id")
+  createdAt       TimestamptzJsDate @default(now()) @onCreate(now()) @map("created_at")
+
+  member        Member @relation(fields: [memberId], references: [id], onDelete: Restrict)
+  changedByUser User   @relation(fields: [changedByUserId], references: [id], onDelete: Restrict)
+
+  @@check(expression: sql`fitness_goal IN ('MUSCLE_GAIN', 'FAT_LOSS', 'WEIGHT_GAIN')`, name: "chk_member_goals_fitness_goal")
+  @@index([memberId], unique: true, where: sql`is_current = TRUE`, name: "member_goals_one_current_per_member_idx")
+  @@map("member_goals")
+}
+
+model MemberHealthRecord {
+  id                     Uuid              @id @default(sql`gen_random_uuid()`)
+  memberId               Uuid              @unique @map("member_id")
+  hasDiabetes            Boolean           @default(false) @map("has_diabetes")
+  hasBloodPressureIssue  Boolean           @default(false) @map("has_blood_pressure_issue")
+  otherHealthConditions  Text?             @map("other_health_conditions")
+  healthRestrictions     Text?             @map("health_restrictions")
+  allergies              Text?
+  dietaryRestrictions    Text?             @map("dietary_restrictions")
+  trainerObservations    Text?             @map("trainer_observations")
+  recordedByUserId       Uuid              @map("recorded_by_user_id")
+  createdAt              TimestamptzJsDate @default(now()) @onCreate(now()) @map("created_at")
+  updatedAt              TimestamptzJsDate @default(now()) @onCreate(now()) @onUpdate(now()) @map("updated_at")
+
+  member         Member @relation(fields: [memberId], references: [id], onDelete: Restrict)
+  recordedByUser User   @relation(fields: [recordedByUserId], references: [id], onDelete: Restrict)
+
+  @@map("member_health_records")
+}
+
+model MemberConsent {
+  id                Uuid              @id @default(sql`gen_random_uuid()`)
+  memberId          Uuid              @map("member_id")
+  consentType       Varchar(30)       @map("consent_type")
+  isGranted         Boolean           @map("is_granted")
+  preferredSendTime TimeString?       @map("preferred_send_time")
+  consentSource     Varchar(30)       @default("TRAINER_RECORDED") @map("consent_source")
+  recordedByUserId  Uuid?             @map("recorded_by_user_id")
+  grantedAt         TimestamptzJsDate? @map("granted_at")
+  revokedAt         TimestamptzJsDate? @map("revoked_at")
+  createdAt         TimestamptzJsDate @default(now()) @onCreate(now()) @map("created_at")
+
+  member         Member @relation(fields: [memberId], references: [id], onDelete: Restrict)
+  recordedByUser User?  @relation(fields: [recordedByUserId], references: [id], onDelete: Restrict)
+
+  @@check(expression: sql`consent_type IN ('WHATSAPP_MESSAGING', 'PROGRESS_PHOTOS', 'HEALTH_DATA')`, name: "chk_member_consents_consent_type")
+  @@check(expression: sql`consent_source IN ('TRAINER_RECORDED', 'WHATSAPP_OPT_IN', 'WHATSAPP_OPT_OUT', 'REACTIVATION_RECONFIRMED')`, name: "chk_member_consents_consent_source")
+  @@check(expression: sql`(is_granted = TRUE AND granted_at IS NOT NULL AND revoked_at IS NULL) OR (is_granted = FALSE AND revoked_at IS NOT NULL)`, name: "chk_member_consents_timestamps")
+  @@index([memberId, consentType, sort(createdAt, Desc), sort(id, Desc)], map: "member_consents_latest_lookup_idx")
+  @@map("member_consents")
+}

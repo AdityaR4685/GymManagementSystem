@@ -1,0 +1,299 @@
+[
+  {
+    "id": "rawSql.function.enforce_member_whatsapp_number_policy",
+    "label": "Create trigger function \"enforce_member_whatsapp_number_policy\" on \"public\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "dependency",
+        "name": "enforce_member_whatsapp_number_policy"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure function \"enforce_member_whatsapp_number_policy\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 FROM \"pg_proc\" AS p INNER JOIN \"pg_namespace\" AS n ON n.\"oid\" = p.\"pronamespace\" WHERE n.\"nspname\" = $1 AND p.\"proname\" = $2 AND p.\"prokind\" = $3) AS \"result\"",
+        "params": [
+          "public",
+          "enforce_member_whatsapp_number_policy",
+          "f"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "function \"public\".\"enforce_member_whatsapp_number_policy\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create function \"public\".\"enforce_member_whatsapp_number_policy\"()",
+        "sql": "CREATE OR REPLACE FUNCTION \"public\".\"enforce_member_whatsapp_number_policy\"()\nRETURNS trigger\nLANGUAGE plpgsql\nSET search_path = pg_catalog, public\nAS $$\nDECLARE\n  v_allow_shared boolean;\nBEGIN\n  PERFORM pg_catalog.pg_advisory_xact_lock(741852963::bigint);\n\n  SELECT gs.\"allow_shared_whatsapp_numbers\"\n    INTO v_allow_shared\n    FROM \"public\".\"gym_settings\" AS gs\n   WHERE gs.\"singleton_key\" = TRUE;\n\n  IF NOT FOUND THEN\n    RAISE EXCEPTION 'Gym settings singleton row is missing; cannot validate WhatsApp number policy'\n      USING ERRCODE = 'check_violation';\n  END IF;\n\n  IF v_allow_shared IS DISTINCT FROM TRUE THEN\n    IF EXISTS (\n      SELECT 1\n        FROM \"public\".\"members\" AS m\n       WHERE m.\"whatsapp_number_e164\" = NEW.\"whatsapp_number_e164\"\n         AND m.\"id\" IS DISTINCT FROM NEW.\"id\"\n    ) THEN\n      RAISE EXCEPTION 'WhatsApp number % is already assigned to another member while shared numbers are disabled', NEW.\"whatsapp_number_e164\"\n        USING ERRCODE = 'unique_violation',\n              CONSTRAINT = 'members_whatsapp_number_e164_policy';\n    END IF;\n  END IF;\n\n  RETURN NEW;\nEND;\n$$",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify function \"enforce_member_whatsapp_number_policy\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 FROM \"pg_proc\" AS p INNER JOIN \"pg_namespace\" AS n ON n.\"oid\" = p.\"pronamespace\" WHERE n.\"nspname\" = $1 AND p.\"proname\" = $2 AND p.\"prokind\" = $3) AS \"result\"",
+        "params": [
+          "public",
+          "enforce_member_whatsapp_number_policy",
+          "f"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "function \"public\".\"enforce_member_whatsapp_number_policy\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "rawSql.trigger.members.trg_members_enforce_whatsapp_number_policy",
+    "label": "Create trigger \"trg_members_enforce_whatsapp_number_policy\" on \"members\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "dependency",
+        "name": "trg_members_enforce_whatsapp_number_policy",
+        "table": "members"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure WhatsApp policy trigger does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 FROM \"pg_trigger\" AS t WHERE t.\"tgrelid\" = to_regclass($1) AND t.\"tgname\" = $2 AND NOT t.\"tgisinternal\") AS \"result\"",
+        "params": [
+          "\"public\".\"members\"",
+          "trg_members_enforce_whatsapp_number_policy"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "trigger \"trg_members_enforce_whatsapp_number_policy\" on \"members\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create WhatsApp policy trigger on members",
+        "sql": "CREATE TRIGGER \"trg_members_enforce_whatsapp_number_policy\"\nBEFORE INSERT OR UPDATE OF \"whatsapp_number_e164\" ON \"public\".\"members\"\nFOR EACH ROW\nEXECUTE FUNCTION \"public\".\"enforce_member_whatsapp_number_policy\"()",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify WhatsApp policy trigger exists",
+        "sql": "SELECT EXISTS (SELECT 1 FROM \"pg_trigger\" AS t WHERE t.\"tgrelid\" = to_regclass($1) AND t.\"tgname\" = $2 AND NOT t.\"tgisinternal\") AS \"result\"",
+        "params": [
+          "\"public\".\"members\"",
+          "trg_members_enforce_whatsapp_number_policy"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "trigger \"trg_members_enforce_whatsapp_number_policy\" on \"members\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "rawSql.function.prevent_disabling_shared_member_whatsapp_numbers",
+    "label": "Create trigger function \"prevent_disabling_shared_member_whatsapp_numbers\" on \"public\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "dependency",
+        "name": "prevent_disabling_shared_member_whatsapp_numbers"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure function does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 FROM \"pg_proc\" AS p INNER JOIN \"pg_namespace\" AS n ON n.\"oid\" = p.\"pronamespace\" WHERE n.\"nspname\" = $1 AND p.\"proname\" = $2 AND p.\"prokind\" = $3) AS \"result\"",
+        "params": [
+          "public",
+          "prevent_disabling_shared_member_whatsapp_numbers",
+          "f"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "function \"public\".\"prevent_disabling_shared_member_whatsapp_numbers\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create shared WhatsApp disable protection function",
+        "sql": "CREATE OR REPLACE FUNCTION \"public\".\"prevent_disabling_shared_member_whatsapp_numbers\"()\nRETURNS trigger\nLANGUAGE plpgsql\nSET search_path = pg_catalog, public\nAS $$\nDECLARE\n  v_duplicate_number varchar(20);\nBEGIN\n  PERFORM pg_catalog.pg_advisory_xact_lock(741852963::bigint);\n\n  IF NEW.\"allow_shared_whatsapp_numbers\" IS DISTINCT FROM TRUE THEN\n    SELECT m.\"whatsapp_number_e164\"\n      INTO v_duplicate_number\n      FROM \"public\".\"members\" AS m\n     GROUP BY m.\"whatsapp_number_e164\"\n    HAVING COUNT(*) > 1\n     LIMIT 1;\n\n    IF FOUND THEN\n      RAISE EXCEPTION 'Cannot disable shared WhatsApp numbers while duplicate member numbers exist: %', v_duplicate_number\n        USING ERRCODE = 'check_violation',\n              CONSTRAINT = 'members_whatsapp_number_e164_policy';\n    END IF;\n  END IF;\n\n  RETURN NEW;\nEND;\n$$",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify shared WhatsApp disable protection function exists",
+        "sql": "SELECT EXISTS (SELECT 1 FROM \"pg_proc\" AS p INNER JOIN \"pg_namespace\" AS n ON n.\"oid\" = p.\"pronamespace\" WHERE n.\"nspname\" = $1 AND p.\"proname\" = $2 AND p.\"prokind\" = $3) AS \"result\"",
+        "params": [
+          "public",
+          "prevent_disabling_shared_member_whatsapp_numbers",
+          "f"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "function \"public\".\"prevent_disabling_shared_member_whatsapp_numbers\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "rawSql.trigger.gym_settings.trg_gym_settings_prevent_shared_whatsapp_disable",
+    "label": "Create trigger \"trg_gym_settings_prevent_shared_whatsapp_disable\" on \"gym_settings\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "dependency",
+        "name": "trg_gym_settings_prevent_shared_whatsapp_disable",
+        "table": "gym_settings"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure shared WhatsApp settings trigger does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 FROM \"pg_trigger\" AS t WHERE t.\"tgrelid\" = to_regclass($1) AND t.\"tgname\" = $2 AND NOT t.\"tgisinternal\") AS \"result\"",
+        "params": [
+          "\"public\".\"gym_settings\"",
+          "trg_gym_settings_prevent_shared_whatsapp_disable"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "trigger \"trg_gym_settings_prevent_shared_whatsapp_disable\" on \"gym_settings\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create shared WhatsApp settings protection trigger",
+        "sql": "CREATE TRIGGER \"trg_gym_settings_prevent_shared_whatsapp_disable\"\nBEFORE UPDATE OF \"allow_shared_whatsapp_numbers\" ON \"public\".\"gym_settings\"\nFOR EACH ROW\nEXECUTE FUNCTION \"public\".\"prevent_disabling_shared_member_whatsapp_numbers\"()",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify shared WhatsApp settings trigger exists",
+        "sql": "SELECT EXISTS (SELECT 1 FROM \"pg_trigger\" AS t WHERE t.\"tgrelid\" = to_regclass($1) AND t.\"tgname\" = $2 AND NOT t.\"tgisinternal\") AS \"result\"",
+        "params": [
+          "\"public\".\"gym_settings\"",
+          "trg_gym_settings_prevent_shared_whatsapp_disable"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "trigger \"trg_gym_settings_prevent_shared_whatsapp_disable\" on \"gym_settings\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropConstraint.members.members_whatsapp_number_e164_key",
+    "label": "Drop constraint \"members_whatsapp_number_e164_key\" on \"members\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "members_whatsapp_number_e164_key",
+        "table": "members"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"members_whatsapp_number_e164_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "members_whatsapp_number_e164_key",
+          "public",
+          "\"public\".\"members\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "constraint \"members_whatsapp_number_e164_key\" on \"members\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop constraint \"members_whatsapp_number_e164_key\"",
+        "sql": "ALTER TABLE \"public\".\"members\" DROP CONSTRAINT \"members_whatsapp_number_e164_key\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"members_whatsapp_number_e164_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "members_whatsapp_number_e164_key",
+          "public",
+          "\"public\".\"members\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"members_whatsapp_number_e164_key\" on \"members\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "index.members.members_whatsapp_number_e164_idx",
+    "label": "Create index \"members_whatsapp_number_e164_idx\" on \"members\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "members_whatsapp_number_e164_idx",
+        "table": "members"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"members_whatsapp_number_e164_idx\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"members_whatsapp_number_e164_idx\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"members_whatsapp_number_e164_idx\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"members_whatsapp_number_e164_idx\"",
+        "sql": "CREATE INDEX \"members_whatsapp_number_e164_idx\" ON \"public\".\"members\" (\"whatsapp_number_e164\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"members_whatsapp_number_e164_idx\" exists on \"members\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"members_whatsapp_number_e164_idx\"",
+          "i",
+          "I",
+          "\"public\".\"members\"",
+          "btree",
+          "[\"whatsapp_number_e164\"]",
+          "[0]"
+        ]
+      }
+    ]
+  }
+]

@@ -6,9 +6,9 @@
 |---|---|
 | **Document Title** | Relational PostgreSQL Database Design — Gym Management and Fitness Progress Tracking System |
 | **Document ID** | GMS-DB-006 |
-| **Version** | 1.3 |
+| **Version** | 1.5 |
 | **Preparation Date** | 2026-12-23 |
-| **Last Revised** | 2026-12-24 |
+| **Last Revised** | 2026-12-27 |
 | **Status** | Draft – Pending Client Approval (Design Only; No SQL Migrations or Prisma Schema Generated Yet) |
 | **Prepared By** | Senior Backend Architect & Database Designer |
 | **Reference Documents** | [01_Requirements.md](file:///d:/gym_management_system/Gym_Project_Documentation/01_Requirements.md), [02_Features.md](file:///d:/gym_management_system/Gym_Project_Documentation/02_Features.md), [05_Backend_Architecture.md](file:///d:/gym_management_system/Gym_Project_Documentation/05_Backend_Architecture.md) |
@@ -21,6 +21,8 @@
 | 1.1 | 2026-12-23 | Database Designer | Added Member Subscription Lifecycle, Retention Policies (`PROPOSED` 90 days / `PENDING APPROVAL` `PC-025`), Reactivation History, Scheduled Deletion Jobs, Legal Retention Holds (`EXCEPTION`), Minimal Non-PII Deletion Audit Logs, and Backup Reconciliation design (`FR-RET-001`–`007`). |
 | 1.2 | 2026-12-24 | Senior Backend Architect & Database Designer | Final cross-document technical alignment: separated internal `deletion_audit_logs` from External Backup-Independent Reconciliation Ledger (`PURGE_INTENT`/`PURGE_COMMITTED`); aligned `whatsapp_webhook_events` statuses, retries, recovery tracking, and minimised finite-retention payloads (plus unknown-sender retention); aligned WhatsApp consent lookup via `member_consents` history; added proposed `member_health_readings` and `user_sessions`; added shared WhatsApp number compatibility on `whatsapp_conversation_states`; enforced fail-closed trainer scope defaults (`PC-003`, `PC-030`); added `audit_logs` PII scrubbing/retention; standardised canonical `status` on workout/diet assignments; enforced `APPROVED`-only retention policy guard; validated `erDiagram`. |
 | 1.3 | 2026-12-24 | Senior Backend Architect & Database Designer | Final database review corrections: clarified 46 pre-revision PostgreSQL tables (including 2 `PROPOSED` tables) plus `Table 47: member_whatsapp_recipient_authorizations` (`47` PostgreSQL tables + 1 external store); corrected chronological WhatsApp consent SQL lookup without pre-filtering `is_granted`; separated `whatsapp_messages` outbound delivery statuses/timestamps from inbound processing statuses; enforced per-entry webhook deduplication (`MSG:` vs `STATUS:` transition fingerprint); added explicit `whatsapp_messages` content retention/redaction rules; clarified `ACTIVE`/`INACTIVE`/`ARCHIVED` vs terminal `DELETED` outside `members`; renamed internal confirmation event to `DB_PURGE_COMMITTED` and confirmed FK-free logical `deletion_jobs.member_id`; defined backup-linked External Ledger TTL (`>= max backup retention + safety margin`); added 10 database integrity rules, structured `calorie_estimates` snapshot/formula metadata, `OTHER` label & unit rules on `member_health_readings`, and sequential numbering (`5.10`–`5.13`). |
+| 1.4 | 2026-12-26 | Senior Backend Architect & Database Designer | Documentation-only consistency corrections: updated ER diagram and `Table 4: members` (`assigned_trainer_id`) to reference `trainers(user_id)` consistently with `Table 2` and `Section 6`; aligned `Section 6.2 Rule 1` and `Section 7` `gym_settings` singleton constraint descriptions with `Table 3` (`id UUID PRIMARY KEY` + `singleton_key BOOLEAN UNIQUE NOT NULL DEFAULT TRUE CHECK (singleton_key = TRUE)`). |
+| 1.5 | 2026-12-27 | Senior Backend Architect & Database Designer | Documented implemented shared WhatsApp number database policy (`20261226T1621_allow_shared_member_whatsapp_numbers`): replaced `members.whatsapp_number_e164` unique constraint with non-unique index `members_whatsapp_number_e164_idx`; added triggers `trg_members_enforce_whatsapp_number_policy` (`public.enforce_member_whatsapp_number_policy()`) and `trg_gym_settings_prevent_shared_whatsapp_disable` (`public.prevent_disabling_shared_member_whatsapp_numbers()`) using advisory lock `741852963`; updated `Section 2`, `Table 3`, `Table 4`, `Section 6`, `Section 7`, verified test results, and limitations. |
 
 > **Table Scope Overview**: Entering v1.3, this design comprised **46 existing PostgreSQL tables** (including two `PROPOSED` tables: `member_health_readings` and `user_sessions`) before additions. This v1.3 revision adds **1 proposed table** (`Table 47: member_whatsapp_recipient_authorizations`) for **47 PostgreSQL tables** total, alongside **1 independently hosted External Deletion Reconciliation Ledger** (`Section 5.13`).
 
@@ -30,7 +32,7 @@
 
 This database design enforces every business and security rule established in [01_Requirements.md](file:///d:/gym_management_system/Gym_Project_Documentation/01_Requirements.md) (v1.2) and [05_Backend_Architecture.md](file:///d:/gym_management_system/Gym_Project_Documentation/05_Backend_Architecture.md):
 
-1. **No Member Login / Authentication Table (`CONFIRMED`)**: `users` contains **only** `OWNER` and `TRAINER` website accounts (`user_sessions` holds hashed refresh token families strictly for staff). Gym members have no passwords, no web tokens, and no website authentication tables. Members are identified via `members.whatsapp_number_e164` (`FR-AUTH-003`, `FR-WA-006`), with the single-number uniqueness baseline (`allow_shared_whatsapp_numbers = FALSE`) kept as default pending Owner confirmation and compatible per-member recipient authorisation provisions (`Table 47`) if shared numbers are approved (`Section 5.10`, `Section 5.12`).
+1. **No Member Login / Authentication Table (`CONFIRMED`)**: `users` contains **only** `OWNER` and `TRAINER` website accounts (`user_sessions` holds hashed refresh token families strictly for staff). Gym members have no passwords, no web tokens, and no website authentication tables. Members store `members.whatsapp_number_e164` (`FR-AUTH-003`, `FR-WA-006`) under the Owner-controlled `gym_settings.allow_shared_whatsapp_numbers` policy (`DEFAULT FALSE`): `members.whatsapp_number_e164` uses non-unique index `members_whatsapp_number_e164_idx`, while PostgreSQL triggers (`20261226T1621_allow_shared_member_whatsapp_numbers`) reject duplicates when sharing is disabled and allow shared numbers when enabled. Future inbound disambiguation (`Member Code + PIN`) and per-member recipient authorisation (`Table 47`) remain unimplemented WhatsApp module work.
 2. **Historical Workout & Diet Plan Versioning (`CONFIRMED`)**: `member_workout_assignments` and `member_diet_assignments` use `version_number`, canonical `status` (`ACTIVE`, `COMPLETED`, `SUPERSEDED`, `ARCHIVED`), `started_at`, and `ended_at` (with partial unique indexes ensuring at most one `ACTIVE` plan per member and `UNIQUE (member_id, version_number)`) so assigning or updating a plan archives/supersedes prior versions rather than deleting or overwriting them (`FR-WRK-004`, `FR-DIET-004`).
 3. **Immutable Common Templates (`CONFIRMED`)**: `workout_templates`, `workout_template_days`, `workout_template_exercises`, `diet_templates`, and `diet_template_meals` are strictly separated from `member_workout_*` and `member_diet_*` cloned tables. Customising a member's plan never modifies common templates (`FR-WRK-003`, `FR-DIET-003`).
 4. **Historical Performance, Weight, Measurement & Health Reading Preservation (`CONFIRMED` / `PROPOSED`)**: `workout_sessions`, `workout_set_logs`, `strength_history`, `weight_logs`, `body_measurements`, and `member_health_readings` (`PROPOSED`) are chronological historical ledgers linked to exact dates/timestamps (`FR-MEM-004`, `FR-STR-001`). Health records and readings strictly support recording and comparison—never medical diagnosis or treatment (`NFR-SEC-004`).
@@ -70,7 +72,7 @@ This database design enforces every business and security rule established in [0
 erDiagram
     users ||--o{ user_sessions : "authenticates via"
     users ||--o| trainers : "has profile"
-    users ||--o{ members : "assigned_trainer (PC-003)"
+    trainers ||--o{ members : "assigned_trainer (PC-003)"
     users ||--o{ audit_logs : "performs"
 
     members ||--o{ member_goals : "tracks"
@@ -182,7 +184,7 @@ erDiagram
 | `timezone` | `VARCHAR(64)` | — | `NOT NULL` | `'Asia/Kolkata'` | IANA timezone for schedules & dates. |
 | `trainer_member_scope` | `VARCHAR(30)` | `CHECK (trainer_member_scope IN ('ASSIGNED_ONLY', 'ALL_MEMBERS'))` | `NOT NULL` | `'ASSIGNED_ONLY'` | **Fail-closed default (`ASSIGNED_ONLY`)** until Owner confirms `PC-003` active-member visibility. |
 | `archived_member_access_scope` | `VARCHAR(35)` | `CHECK (archived_member_access_scope IN ('OWNER_ONLY', 'OWNER_AND_PERMITTED_TRAINERS'))` | `NOT NULL` | `'OWNER_ONLY'` | **Fail-closed default (`OWNER_ONLY`)** until Owner confirms `PC-030` archived-member visibility. |
-| `allow_shared_whatsapp_numbers` | `BOOLEAN` | — | `NOT NULL` | `FALSE` | **Disabled (`FALSE`) until formally approved by Owner**; when `FALSE`, unique numbers are enforced per member. |
+| `allow_shared_whatsapp_numbers` | `BOOLEAN` | — | `NOT NULL` | `FALSE` | Owner-controlled shared WhatsApp number toggle (managed via Owner-only Gym Settings API). When `FALSE`, `trg_members_enforce_whatsapp_number_policy` rejects duplicate `members.whatsapp_number_e164` values; cannot be changed back to `FALSE` while duplicates exist (`trg_gym_settings_prevent_shared_whatsapp_disable`). |
 | `default_recovery_hours` | `INTEGER` | — | `NOT NULL` | `48` | Minimum recovery buffer for schedule shifts. |
 | `custom_measurement_fields` | `JSONB` | — | `NOT NULL` | `'[]'::jsonb` | Extra body measurement labels (`PC-022`). |
 | `whatsapp_daily_send_time` | `TIME` | — | `NOT NULL` | `'06:00:00'` | Daily workout/diet send time (`PC-014`). |
@@ -211,14 +213,14 @@ erDiagram
   - `INACTIVE`: Temporary pause (if supported by gym); **not deletion-eligible** (`deletion_status = 'NOT_SCHEDULED'`).
   - `ARCHIVED`: Formally discontinued or expired membership that enters the approved retention process (`deletion_status = 'PENDING'` or `'HOLD_APPLIED'`).
   - **Why `DELETED`, `deletion_status = 'COMPLETED'`, and `deleted_at` are NOT stored durably on `members`**: Because permanent deletion physically removes the `members` row in `Step C` (`FR-RET-002`), storing durable post-deletion terminal states (`DELETED`, `COMPLETED`, `deleted_at`) on a deleted row is contradictory and disappears upon commit. Instead, the terminal `DELETED` state, `COMPLETED` job status, `completed_at`, and `deleted_at` live durably on surviving deletion/reconciliation records (`Table 42: deletion_jobs`, `Table 44: deletion_audit_logs`, and `Section 5.13` External Reconciliation Ledger).
-- **Relationships**: N:1 to `users` (`assigned_trainer_id`, `created_by_user_id`), N:1 to `retention_policies(id)`; 1:N to plans, logs, attendance, measurements, health readings, photos, reports, messages, recipient authorisations, reactivation history, and legal holds. *(Logically referenced by `deletion_jobs.member_id` without a foreign key so jobs survive member deletion.)*
+- **Relationships**: N:1 to `trainers(user_id)` (`assigned_trainer_id`), N:1 to `users(id)` (`created_by_user_id`), N:1 to `retention_policies(id)`; 1:N to plans, logs, attendance, measurements, health readings, photos, reports, messages, recipient authorisations, reactivation history, and legal holds. *(Logically referenced by `deletion_jobs.member_id` without a foreign key so jobs survive member deletion.)*
 
 | Column Name | PostgreSQL Data Type | Key / Constraint | Nullability | Default Value | Description |
 |---|---|---|---|---|---|
 | `id` | `UUID` | PK | `NOT NULL` | `gen_random_uuid()` | Unique Member ID. |
 | `member_code` | `VARCHAR(30)` | `UNIQUE` | `NOT NULL` | — | Human-readable code (e.g., `GYM-0001`). |
 | `full_name` | `VARCHAR(150)` | — | `NOT NULL` | — | Member full name. |
-| `whatsapp_number_e164` | `VARCHAR(20)` | `UNIQUE` *(PROPOSED default while shared numbers disabled)* | `NOT NULL` | — | Canonical E.164 number (`+919876543210`). Unique by default (`allow_shared_whatsapp_numbers = FALSE`, pending Owner confirmation). If shared numbers are formally approved, index becomes non-unique and outbound/inbound rules enforce `Table 47` + `whatsapp_member_pin_hash` verification. |
+| `whatsapp_number_e164` | `VARCHAR(20)` | `INDEX` (`members_whatsapp_number_e164_idx`) | `NOT NULL` | — | Canonical E.164 number (`+919876543210`). No longer `UNIQUE` (dropped in `20261226T1621_allow_shared_member_whatsapp_numbers`); conditional uniqueness is enforced dynamically by `trg_members_enforce_whatsapp_number_policy` based on `gym_settings.allow_shared_whatsapp_numbers`. Sharing a number never merges member profiles or data; future inbound WhatsApp disambiguation will require `Member Code + PIN` (not yet implemented). |
 | `whatsapp_member_pin_hash` | `TEXT` | — | `NULL` | `NULL` | Optional Argon2id verification PIN used only when shared WhatsApp numbers are approved (`PROPOSED / PENDING APPROVAL`). |
 | `joining_date` | `DATE` | — | `NOT NULL` | — | Gym joining date. |
 | `date_of_birth` | `DATE` | — | `NULL` | `NULL` | DOB (optional if `age_years` used). |
@@ -238,7 +240,7 @@ erDiagram
 | `retention_period_days` | `INTEGER` | `CHECK (retention_period_days >= 0)` | `NULL` | `NULL` | Snapshotted retention duration (`PROPOSED`: `90` days — `PENDING APPROVAL` `PC-025`). |
 | `deletion_scheduled_at` | `TIMESTAMPTZ` | — | `NULL` | `NULL` | Scheduled permanent deletion target (`NOT NULL` only when `membership_status = 'ARCHIVED'`). |
 | `deletion_status` | `VARCHAR(25)` | `CHECK (deletion_status IN ('NOT_SCHEDULED', 'PENDING', 'HOLD_APPLIED', 'PROCESSING', 'FAILED'))` | `NOT NULL` | `'NOT_SCHEDULED'` | Active pre-purge deletion state (`CHECK ((membership_status IN ('ACTIVE','INACTIVE') AND deletion_status = 'NOT_SCHEDULED' AND deletion_scheduled_at IS NULL) OR membership_status = 'ARCHIVED')`). Completed deletion lives on `deletion_jobs` / `deletion_audit_logs`. |
-| `assigned_trainer_id` | `UUID` | FK → `users(id)` | `NULL` | `NULL` | Primary trainer (`role = 'TRAINER'` validated; `PC-003`). |
+| `assigned_trainer_id` | `UUID` | FK → `trainers(user_id)` | `NULL` | `NULL` | Primary trainer (`ON DELETE RESTRICT`; `role = 'TRAINER'` and `is_active = TRUE` validated; `PC-003`). |
 | `created_by_user_id` | `UUID` | FK → `users(id)` | `NOT NULL` | — | Staff user who registered member. |
 | `created_at` | `TIMESTAMPTZ` | — | `NOT NULL` | `NOW()` | Creation timestamp. |
 | `updated_at` | `TIMESTAMPTZ` | — | `NOT NULL` | `NOW()` | Last update timestamp. |
@@ -1113,7 +1115,7 @@ FROM latest_consent;
 | `created_at` | `TIMESTAMPTZ` | — | `NOT NULL` | `NOW()` | Creation timestamp. |
 
 #### Table 47: `member_whatsapp_recipient_authorizations` *(PROPOSED — Shared Number Safeguard, Pending Owner Approval)*
-- **Purpose**: Records **explicit per-member recipient authorisation** whenever shared WhatsApp numbers are permitted (`gym_settings.allow_shared_whatsapp_numbers = TRUE`). **Disabled until Owner approves shared numbers.** Prevents personalised workouts, diet plans, health information, monthly progress photos, and PDF reports from ever being sent to a shared WhatsApp number unless the specific member has explicitly authorised that recipient arrangement, and blocks all personalised sends when the recipient is ambiguous.
+- **Purpose**: Records **explicit per-member recipient authorisation** whenever shared WhatsApp numbers are enabled (`gym_settings.allow_shared_whatsapp_numbers = TRUE`). Prevents personalised workouts, diet plans, health information, monthly progress photos, and PDF reports from ever being sent to a shared WhatsApp number unless the specific member has explicitly authorised that recipient arrangement, and blocks all personalised sends when the recipient is ambiguous. *(Not yet implemented; proposed for the future outbound WhatsApp module.)*
 - **Relationships**: N:1 to `members(id)` and `users(id)` (`confirmed_by_user_id`).
 
 | Column Name | PostgreSQL Data Type | Key / Constraint | Nullability | Default Value | Description |
@@ -1167,7 +1169,7 @@ Because restoring an older PostgreSQL backup snapshot can roll back PostgreSQL's
    - Inbound `whatsapp_webhook_events` stores **one row per logical message (`MSG:<wamid>`) or status callback (`STATUS:<wamid>:<recipient>:<status>:<timestamp>`)** even inside multi-entry Meta HTTP requests, preventing `SENT`, `DELIVERED`, and `READ` updates from suppressing one another while ensuring idempotent retry handling and aligned 7-state `processing_status`.
    - `whatsapp_messages` separates outbound `delivery_status` (`QUEUED`, `SENT`, `DELIVERED`, `READ`, `FAILED`) and lifecycle timestamps from `inbound_processing_status` (`RECEIVED`, `PROCESSED`, `NEEDS_CLARIFICATION`, `IGNORED`, `FAILED`).
    - `whatsapp_conversation_states` tracks `sender_e164` even before `member_id` is resolved (`MEMBER_DISAMBIGUATION`).
-   - When `allow_shared_whatsapp_numbers = TRUE` (currently disabled pending `PC-019`), `member_whatsapp_recipient_authorizations` enforces explicit per-member authorisation before dispatching personalised workouts, diets, health records, progress photos, or PDFs; ambiguous recipients never receive personalised data.
+   - When `allow_shared_whatsapp_numbers = TRUE`, multiple member profiles may share `members.whatsapp_number_e164` (enforced by migration `20261226T1621_allow_shared_member_whatsapp_numbers`); `member_whatsapp_recipient_authorizations` (`Table 47`, `PROPOSED` / not yet implemented) is intended for future outbound WhatsApp recipient privacy checks so ambiguous recipients never receive personalised data.
    - Resolved `whatsapp_messages` link via foreign keys directly to `leave_requests.whatsapp_message_id`, `workout_set_logs.whatsapp_message_id`, `weight_logs.whatsapp_message_id`, and `whatsapp_media` → `progress_photos.whatsapp_media_id` (`1:0..1` cardinality), giving trainers full auditability on the private website.
 5. **WhatsApp Consent Lookup**: `member_consents` is an append-only historical ledger; every outbound WhatsApp check retrieves the single latest `(member_id, 'WHATSAPP_MESSAGING')` row ordered by `(created_at DESC, id DESC)` first—without filtering for `is_granted = TRUE` beforehand—and then evaluates `is_granted = TRUE AND revoked_at IS NULL`.
 6. **Subscription Lifecycle & Deletion Reconciliation (`retention_policies` → `members` → `deletion_jobs` / `legal_retention_holds` → `deletion_audit_logs` & External Ledger)**:
@@ -1179,7 +1181,7 @@ Because restoring an older PostgreSQL backup snapshot can roll back PostgreSQL's
 
 | Domain Rule | PostgreSQL / Schema Enforcement | Transactional Application Validation (`Prisma $transaction`) |
 |---|---|---|
-| **1. Singleton `gym_settings` row** | `singleton_key INTEGER PRIMARY KEY DEFAULT 1 CHECK (singleton_key = 1)` guarantees at most one configuration row. | Settings mutations upsert/update row `singleton_key = 1` inside an audited transaction. |
+| **1. Singleton `gym_settings` row** | `id UUID PRIMARY KEY DEFAULT gen_random_uuid()`, `singleton_key BOOLEAN UNIQUE NOT NULL DEFAULT TRUE`, and `CHECK (singleton_key = TRUE)` guarantee at most one configuration row. | Settings mutations upsert/update row `singleton_key = TRUE` inside an audited transaction. |
 | **2. Trainer-role validation on member assignment** | `members.assigned_trainer_id` references `trainers(user_id)` (`ON DELETE RESTRICT`), preventing non-trainer rows from being linked at the schema level. | Verify referenced `users.role = 'TRAINER'` and `users.is_active = TRUE` before assigning or reassigning a member. |
 | **3. At most one current `member_goals` record per member** | `UNIQUE PARTIAL INDEX (member_id) WHERE is_current = TRUE` blocks concurrent creation of two active goal records. | Goal changes mark the prior `is_current = TRUE` row `FALSE` (`ended_at = NOW()`) before inserting the new current goal. |
 | **4. Sync between `members.active_fitness_goal` and `member_goals`** | `goal_type` shares a single canonical enum (`MUSCLE_GAIN`, `FAT_LOSS`, `WEIGHT_GAIN`). | Every goal update atomically updates `members.active_fitness_goal` and closes/creates `member_goals` in one `$transaction`; periodic consistency checks validate parity. |
@@ -1189,6 +1191,23 @@ Because restoring an older PostgreSQL backup snapshot can roll back PostgreSQL's
 | **8. Leave-request overlaps & attendance-to-leave consistency** | `leave_requests` `CHECK (end_date >= start_date)` and PostgreSQL `EXCLUDE USING GIST` (or transactional lock) preventing overlapping `PENDING`/`APPROVED` leave dates per `member_id`; `attendance` `UNIQUE (member_id, attendance_date)`. | Approving a leave request atomically marks covered non-rest scheduled days in `attendance` as `APPROVED_LEAVE` (`leave_request_id FK`), never overwriting `PLANNED_REST` as `ABSENT`. |
 | **9. Source-dependent provenance fields (`weight_logs`, `workout_set_logs`, `member_health_readings`)** | Table `CHECK` constraints enforce: if `entry_source = 'MEMBER_WHATSAPP'`, `whatsapp_message_id IS NOT NULL` and `entered_by_user_id IS NULL`; if trainer-entered, `entered_by_user_id IS NOT NULL` (and `is_trainer_verified = TRUE` where applicable). | Inbound WhatsApp handlers and trainer forms populate the exact provenance keys atomically and reject mixed/incomplete source metadata via Zod + Prisma transactions. |
 | **10. Health reading units & `OTHER` measurement label** | `CHECK` constraints enforce `custom_type_label IS NOT NULL` iff `measurement_type = 'OTHER'` (or allowed non-empty label for `OTHER`), `unit IS NOT NULL` with allowed units per measurement type, and `primary_value > 0`. | Application validation enforces type-specific physiological units (e.g., `mmHg` with optional `secondary_value` diastolic for `BLOOD_PRESSURE`, `mg/dL` for `BLOOD_GLUCOSE`, `%` for `HBA1C`). |
+| **11. Owner-controlled shared WhatsApp number policy** | Migration `20261226T1621_allow_shared_member_whatsapp_numbers` replaces `members_whatsapp_number_e164_key` with non-unique `members_whatsapp_number_e164_idx` and enforces policy via triggers `trg_members_enforce_whatsapp_number_policy` and `trg_gym_settings_prevent_shared_whatsapp_disable`, synchronised with `pg_catalog.pg_advisory_xact_lock(741852963::bigint)`. | `members.service.js` checks `GymSettings.allowSharedWhatsappNumbers` inside `db.transaction(...)` and maps duplicate violations (`members_whatsapp_number_e164_policy`) to HTTP `409 MEMBER_CONFLICT`. |
+
+### 6.3 Shared WhatsApp Number Policy Enforcement (`20261226T1621_allow_shared_member_whatsapp_numbers`)
+
+Migration `20261226T1621_allow_shared_member_whatsapp_numbers` implements database-level policy enforcement so member WhatsApp number uniqueness is dynamically governed by `gym_settings.allow_shared_whatsapp_numbers` regardless of whether writes originate from the Express API or direct SQL:
+
+1. **Index Conversion (`members.whatsapp_number_e164`)**:
+   - Drops unique constraint `members_whatsapp_number_e164_key`.
+   - Creates non-unique B-tree index `members_whatsapp_number_e164_idx` on `public.members (whatsapp_number_e164)`.
+2. **Member Write Policy Trigger (`trg_members_enforce_whatsapp_number_policy` → `public.enforce_member_whatsapp_number_policy()`)**:
+   - **Execution Timing**: `BEFORE INSERT OR UPDATE OF whatsapp_number_e164 ON public.members FOR EACH ROW`.
+   - **Lock & Policy Read**: Acquires transaction-level advisory lock `pg_catalog.pg_advisory_xact_lock(741852963::bigint)`, then reads `allow_shared_whatsapp_numbers` from `public.gym_settings WHERE singleton_key = TRUE` (raises `check_violation` if the singleton row is missing).
+   - **Duplicate Check**: When `allow_shared_whatsapp_numbers IS DISTINCT FROM TRUE`, checks `EXISTS (SELECT 1 FROM public.members m WHERE m.whatsapp_number_e164 = NEW.whatsapp_number_e164 AND m.id IS DISTINCT FROM NEW.id)`. If a match exists, raises `unique_violation` with `CONSTRAINT = 'members_whatsapp_number_e164_policy'` (mapped to HTTP `409 MEMBER_CONFLICT` by `members.service.js`).
+3. **Settings Disable Guard Trigger (`trg_gym_settings_prevent_shared_whatsapp_disable` → `public.prevent_disabling_shared_member_whatsapp_numbers()`)**:
+   - **Execution Timing**: `BEFORE UPDATE OF allow_shared_whatsapp_numbers ON public.gym_settings FOR EACH ROW`.
+   - **Lock & Duplicate Check**: Acquires the same transaction-level advisory lock `pg_catalog.pg_advisory_xact_lock(741852963::bigint)`. When `NEW.allow_shared_whatsapp_numbers IS DISTINCT FROM TRUE`, runs `SELECT m.whatsapp_number_e164 FROM public.members m GROUP BY m.whatsapp_number_e164 HAVING COUNT(*) > 1 LIMIT 1`; if any duplicate number exists, raises `check_violation` with `CONSTRAINT = 'members_whatsapp_number_e164_policy'`, blocking disabling shared numbers until duplicates are resolved.
+4. **Concurrent Race Prevention**: Because both trigger functions acquire the identical `pg_advisory_xact_lock(741852963::bigint)` for the duration of their transaction, concurrent member registrations/updates and `gym_settings.allow_shared_whatsapp_numbers` updates serialize cleanly and cannot race past each other's validation.
 
 ---
 
@@ -1196,9 +1215,9 @@ Because restoring an older PostgreSQL backup snapshot can roll back PostgreSQL's
 
 | Table | Recommended Index | Purpose |
 |---|---|---|
-| `gym_settings` | `PRIMARY KEY (singleton_key)` (`CHECK singleton_key = 1`) | Enforces single global configuration row (`FR-SET-001`). |
+| `gym_settings` | `UNIQUE (singleton_key)` + `CHECK (singleton_key = TRUE)` (`id UUID PRIMARY KEY`) | Enforces single global configuration row (`FR-SET-001`). |
 | `user_sessions` | `INDEX (user_id, revoked_at)` & `INDEX (token_family_id)` | Fast session revocation on trainer deactivation & refresh reuse detection. |
-| `members` | `UNIQUE (whatsapp_number_e164)` *(or non-unique `INDEX` if shared numbers approved)* | Instant O(log N) lookup on every incoming WhatsApp message (`FR-WA-006`). |
+| `members` | `INDEX (whatsapp_number_e164)` (`members_whatsapp_number_e164_idx`, non-unique) | Fast lookup on `whatsapp_number_e164` while allowing shared numbers when `gym_settings.allow_shared_whatsapp_numbers = TRUE` (`20261226T1621_allow_shared_member_whatsapp_numbers`). |
 | `members` | `INDEX (membership_status, assigned_trainer_id)` | Fast active vs. paused vs. archived member filtering & fail-closed `PC-003`/`PC-030` trainer scoping. |
 | `members` | `PARTIAL INDEX (deletion_scheduled_at) WHERE membership_status = 'ARCHIVED'` | Fast daily BullMQ scans strictly for `ARCHIVED` deletion-eligible members (excludes `ACTIVE` and paused `INACTIVE` members). |
 | `members` | `GIN / trigram INDEX on full_name` | Responsive member search on website dashboard. |
@@ -1248,4 +1267,31 @@ Because restoring an older PostgreSQL backup snapshot can roll back PostgreSQL's
   - Because pseudonymous UUIDs remain personal data, External Ledger entries carry `ttl_expires_at >= max_backup_retention_days + reconciliation_safety_margin_days` (`PC-032`, `PENDING APPROVAL`) rather than an arbitrary 90-day assumption.
 - **External WhatsApp Service Limitation & Architecture Alignment**:
   - Purging PostgreSQL and object storage deletes **this application's stored copies** only; it cannot remove messages/media already delivered to a member's personal WhatsApp client or retained independently by Meta.
-  - This schema and lifecycle design aligns end-to-end with `05_Backend_Architecture.md` (`v1.3`/`v1.4`) and introduces **zero SQL migrations, Prisma schema files, seed files, or application code**.
+  - This schema and lifecycle design aligns with `05_Backend_Architecture.md` (`v1.5`).
+
+---
+
+## 9. Shared WhatsApp Number Verification & Limitations (`20261226T1621_allow_shared_member_whatsapp_numbers`)
+
+### 9.1 Verified Test Results
+
+The following database and API checks were verified against migration `20261226T1621_allow_shared_member_whatsapp_numbers`:
+
+1. Duplicate rejected when sharing disabled: **PASSED**.
+2. Duplicate accepted directly by PostgreSQL when enabled: **PASSED** *(transaction rolled back)*.
+3. Disabling sharing while duplicates exist: **REJECTED CORRECTLY**.
+4. Owner `PATCH` enables sharing: **PASSED**.
+5. Owner `GET` confirms enabled setting: **PASSED**.
+6. Owner `PATCH` disables sharing: **PASSED**.
+7. Owner `GET` confirms disabled setting: **PASSED**.
+8. API duplicate registration while disabled: **HTTP `409` `MEMBER_CONFLICT`**.
+9. API registration with duplicate number while enabled: **Duplicate check passed; registration subsequently returned HTTP `404` `TRAINER_NOT_FOUND` because an intentionally invalid Trainer ID was supplied**.
+10. Final database integrity: **1 member, 1 unique WhatsApp number**.
+
+> **Scope Note**: Neither a complete end-to-end successful duplicate-member API registration (with a valid Trainer ID) nor a concurrent stress test has been performed.
+
+### 9.2 Architectural Limitations & Unimplemented Scope
+
+- **No Profile or Data Merging**: Sharing a phone number does **not** merge member profiles, subscriptions, fitness goals, health records, consents, or any member-owned data.
+- **Future Inbound Identification (`NOT YET IMPLEMENTED`)**: Multiple profiles sharing one WhatsApp number will eventually require inbound WhatsApp identification using **Member Code + PIN**; inbound WhatsApp identity disambiguation and PIN verification are **not** yet implemented in the repository.
+- **No Member Website Accounts (`CONFIRMED`)**: Gym members must never receive website accounts, logins, or dashboards; their interactions remain exclusively through WhatsApp.

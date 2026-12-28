@@ -1,0 +1,2894 @@
+[
+  {
+    "id": "schema.public",
+    "label": "Create schema \"public\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres"
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "Create schema \"public\"",
+        "sql": "CREATE SCHEMA IF NOT EXISTS \"public\"",
+        "params": []
+      }
+    ],
+    "postcheck": []
+  },
+  {
+    "id": "table.gym_settings",
+    "label": "Create table \"gym_settings\"",
+    "summary": "Creates table \"gym_settings\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "gym_settings"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"gym_settings\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"gym_settings\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"gym_settings\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"gym_settings\"",
+        "sql": "CREATE TABLE \"public\".\"gym_settings\" (\n  \"allow_shared_whatsapp_numbers\" bool DEFAULT false NOT NULL,\n  \"archived_member_access_scope\" character varying(35) DEFAULT 'OWNER_ONLY' NOT NULL,\n  \"custom_measurement_fields\" jsonb DEFAULT '[]'::jsonb NOT NULL,\n  \"default_recovery_hours\" int4 DEFAULT 48 NOT NULL,\n  \"gym_name\" character varying(150) DEFAULT 'Gym' NOT NULL,\n  \"id\" uuid DEFAULT (gen_random_uuid()) NOT NULL,\n  \"message_content_retention_days\" int4,\n  \"meta_graph_api_version\" character varying(20),\n  \"singleton_key\" bool DEFAULT true NOT NULL,\n  \"timezone\" character varying(64) DEFAULT 'Asia/Kolkata' NOT NULL,\n  \"trainer_member_scope\" character varying(30) DEFAULT 'ASSIGNED_ONLY' NOT NULL,\n  \"unknown_number_policy\" character varying(30) DEFAULT 'AUTO_REPLY_CONTACT_DESK' NOT NULL,\n  \"unknown_sender_retention_days\" int4 DEFAULT 30 NOT NULL,\n  \"updated_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"updated_by_user_id\" uuid,\n  \"waba_access_token_enc\" text,\n  \"waba_app_secret_enc\" text,\n  \"waba_business_account_id\" character varying(64),\n  \"waba_phone_number_id\" character varying(64),\n  \"webhook_raw_payload_retention_days\" int4 DEFAULT 30 NOT NULL,\n  \"whatsapp_daily_send_time\" time DEFAULT '06:00:00'::time NOT NULL,\n  \"whatsapp_language_mode\" character varying(20) DEFAULT 'MIXED' NOT NULL,\n  \"whatsapp_reply_mode\" character varying(30) DEFAULT 'GUIDED_INTERACTIVE' NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"chk_gym_settings_archived_member_access_scope_8337ff75\" CHECK (archived_member_access_scope IN ('OWNER_ONLY', 'OWNER_AND_PERMITTED_TRAINERS')),\n  CONSTRAINT \"chk_gym_settings_message_retention_days_7688ff68\" CHECK (message_content_retention_days IS NULL OR message_content_retention_days > 0),\n  CONSTRAINT \"chk_gym_settings_singleton_key_f555495e\" CHECK (singleton_key = TRUE),\n  CONSTRAINT \"chk_gym_settings_trainer_member_scope_e875268b\" CHECK (trainer_member_scope IN ('ASSIGNED_ONLY', 'ALL_MEMBERS')),\n  CONSTRAINT \"chk_gym_settings_unknown_sender_retention_days_0be964cd\" CHECK (unknown_sender_retention_days > 0),\n  CONSTRAINT \"chk_gym_settings_webhook_retention_days_0c139b57\" CHECK (webhook_raw_payload_retention_days > 0)\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"gym_settings\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"gym_settings\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"gym_settings\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.member_consents",
+    "label": "Create table \"member_consents\"",
+    "summary": "Creates table \"member_consents\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "member_consents"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"member_consents\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"member_consents\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"member_consents\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"member_consents\"",
+        "sql": "CREATE TABLE \"public\".\"member_consents\" (\n  \"consent_source\" character varying(30) DEFAULT 'TRAINER_RECORDED' NOT NULL,\n  \"consent_type\" character varying(30) NOT NULL,\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"granted_at\" timestamptz,\n  \"id\" uuid DEFAULT (gen_random_uuid()) NOT NULL,\n  \"is_granted\" bool NOT NULL,\n  \"member_id\" uuid NOT NULL,\n  \"preferred_send_time\" time,\n  \"recorded_by_user_id\" uuid,\n  \"revoked_at\" timestamptz,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"chk_member_consents_consent_source_efef43ca\" CHECK (consent_source IN ('TRAINER_RECORDED', 'WHATSAPP_OPT_IN', 'WHATSAPP_OPT_OUT', 'REACTIVATION_RECONFIRMED')),\n  CONSTRAINT \"chk_member_consents_consent_type_dfb5d5a6\" CHECK (consent_type IN ('WHATSAPP_MESSAGING', 'PROGRESS_PHOTOS', 'HEALTH_DATA')),\n  CONSTRAINT \"chk_member_consents_timestamps_0d45b3ac\" CHECK ((is_granted = TRUE AND granted_at IS NOT NULL AND revoked_at IS NULL) OR (is_granted = FALSE AND revoked_at IS NOT NULL))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"member_consents\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"member_consents\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"member_consents\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.member_goals",
+    "label": "Create table \"member_goals\"",
+    "summary": "Creates table \"member_goals\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "member_goals"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"member_goals\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"member_goals\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"member_goals\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"member_goals\"",
+        "sql": "CREATE TABLE \"public\".\"member_goals\" (\n  \"change_reason\" text,\n  \"changed_by_user_id\" uuid NOT NULL,\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"effective_from\" date NOT NULL,\n  \"effective_to\" date,\n  \"fitness_goal\" character varying(20) NOT NULL,\n  \"id\" uuid DEFAULT (gen_random_uuid()) NOT NULL,\n  \"is_current\" bool DEFAULT true NOT NULL,\n  \"member_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"chk_member_goals_fitness_goal_116a0db1\" CHECK (fitness_goal IN ('MUSCLE_GAIN', 'FAT_LOSS', 'WEIGHT_GAIN'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"member_goals\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"member_goals\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"member_goals\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.member_health_records",
+    "label": "Create table \"member_health_records\"",
+    "summary": "Creates table \"member_health_records\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "member_health_records"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"member_health_records\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"member_health_records\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"member_health_records\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"member_health_records\"",
+        "sql": "CREATE TABLE \"public\".\"member_health_records\" (\n  \"allergies\" text,\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"dietary_restrictions\" text,\n  \"has_blood_pressure_issue\" bool DEFAULT false NOT NULL,\n  \"has_diabetes\" bool DEFAULT false NOT NULL,\n  \"health_restrictions\" text,\n  \"id\" uuid DEFAULT (gen_random_uuid()) NOT NULL,\n  \"member_id\" uuid NOT NULL,\n  \"other_health_conditions\" text,\n  \"recorded_by_user_id\" uuid NOT NULL,\n  \"trainer_observations\" text,\n  \"updated_at\" timestamptz DEFAULT (now()) NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"member_health_records\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"member_health_records\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"member_health_records\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.members",
+    "label": "Create table \"members\"",
+    "summary": "Creates table \"members\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "members"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"members\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"members\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"members\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"members\"",
+        "sql": "CREATE TABLE \"public\".\"members\" (\n  \"active_fitness_goal\" character varying(20) NOT NULL,\n  \"age_years\" int2,\n  \"archived_at\" timestamptz,\n  \"assigned_trainer_id\" uuid,\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"created_by_user_id\" uuid NOT NULL,\n  \"date_of_birth\" date,\n  \"deletion_scheduled_at\" timestamptz,\n  \"deletion_status\" character varying(25) DEFAULT 'NOT_SCHEDULED' NOT NULL,\n  \"discontinued_at\" timestamptz,\n  \"fitness_level\" character varying(20) DEFAULT 'BEGINNER' NOT NULL,\n  \"food_preference\" character varying(20) NOT NULL,\n  \"full_name\" character varying(150) NOT NULL,\n  \"height_cm\" numeric(5,2),\n  \"id\" uuid DEFAULT (gen_random_uuid()) NOT NULL,\n  \"initial_weight_kg\" numeric(5,2),\n  \"joining_date\" date NOT NULL,\n  \"member_code\" character varying(30) NOT NULL,\n  \"membership_status\" character varying(20) DEFAULT 'ACTIVE' NOT NULL,\n  \"paused_at\" timestamptz,\n  \"retention_period_days\" int4,\n  \"retention_policy_id\" uuid,\n  \"subscription_end_date\" date,\n  \"subscription_start_date\" date NOT NULL,\n  \"updated_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"whatsapp_member_pin_hash\" text,\n  \"whatsapp_number_e164\" character varying(20) NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"chk_members_active_fitness_goal_3a15f283\" CHECK (active_fitness_goal IN ('MUSCLE_GAIN', 'FAT_LOSS', 'WEIGHT_GAIN')),\n  CONSTRAINT \"chk_members_age_years_32647565\" CHECK (age_years > 0 AND age_years < 120),\n  CONSTRAINT \"chk_members_deletion_lifecycle_8c09960d\" CHECK ((membership_status IN ('ACTIVE', 'INACTIVE') AND deletion_status = 'NOT_SCHEDULED' AND deletion_scheduled_at IS NULL) OR membership_status = 'ARCHIVED'),\n  CONSTRAINT \"chk_members_deletion_status_987cf6f9\" CHECK (deletion_status IN ('NOT_SCHEDULED', 'PENDING', 'HOLD_APPLIED', 'PROCESSING', 'FAILED')),\n  CONSTRAINT \"chk_members_fitness_level_ea2b848c\" CHECK (fitness_level IN ('BEGINNER', 'INTERMEDIATE', 'ADVANCED')),\n  CONSTRAINT \"chk_members_food_preference_b338c7db\" CHECK (food_preference IN ('VEG', 'NON_VEG')),\n  CONSTRAINT \"chk_members_membership_status_69c9423a\" CHECK (membership_status IN ('ACTIVE', 'INACTIVE', 'ARCHIVED')),\n  CONSTRAINT \"chk_members_retention_period_days_365383cf\" CHECK (retention_period_days >= 0)\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"members\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"members\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"members\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.retention_policies",
+    "label": "Create table \"retention_policies\"",
+    "summary": "Creates table \"retention_policies\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "retention_policies"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"retention_policies\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"retention_policies\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"retention_policies\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"retention_policies\"",
+        "sql": "CREATE TABLE \"public\".\"retention_policies\" (\n  \"advance_notice_days_before\" int4,\n  \"advance_notice_enabled\" bool DEFAULT false NOT NULL,\n  \"advance_notice_max_sends\" int2 DEFAULT 1 NOT NULL,\n  \"approval_status\" character varying(25) DEFAULT 'PENDING_APPROVAL' NOT NULL,\n  \"audit_log_retention_days\" int4 DEFAULT 365 NOT NULL,\n  \"countdown_anchor\" character varying(30) DEFAULT 'DISCONTINUED_AT' NOT NULL,\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"effective_date\" date NOT NULL,\n  \"extension_allowed\" bool DEFAULT false NOT NULL,\n  \"external_reconciliation_ttl_days\" int4,\n  \"id\" uuid DEFAULT (gen_random_uuid()) NOT NULL,\n  \"is_current\" bool DEFAULT false NOT NULL,\n  \"max_backup_retention_days\" int4,\n  \"policy_name\" character varying(120) DEFAULT 'Standard Member Data Retention Policy' NOT NULL,\n  \"reconciliation_safety_margin_days\" int4 DEFAULT 7 NOT NULL,\n  \"retention_duration_days\" int4 DEFAULT 90 NOT NULL,\n  \"updated_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"updated_by_user_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"chk_retention_policies_advance_notice_days_c9e946b8\" CHECK (advance_notice_days_before IS NULL OR advance_notice_days_before > 0),\n  CONSTRAINT \"chk_retention_policies_approval_status_43874c49\" CHECK (approval_status IN ('PROPOSED', 'PENDING_APPROVAL', 'APPROVED', 'SUPERSEDED')),\n  CONSTRAINT \"chk_retention_policies_audit_log_days_64ed8964\" CHECK (audit_log_retention_days > 0),\n  CONSTRAINT \"chk_retention_policies_countdown_anchor_e9387bd0\" CHECK (countdown_anchor IN ('SUBSCRIPTION_END_DATE', 'DISCONTINUED_AT')),\n  CONSTRAINT \"chk_retention_policies_duration_days_1e315705\" CHECK (retention_duration_days >= 0),\n  CONSTRAINT \"chk_retention_policies_external_ttl_days_3e744eb6\" CHECK (external_reconciliation_ttl_days IS NULL OR (max_backup_retention_days IS NOT NULL AND external_reconciliation_ttl_days >= max_backup_retention_days + reconciliation_safety_margin_days)),\n  CONSTRAINT \"chk_retention_policies_max_backup_days_3667b350\" CHECK (max_backup_retention_days IS NULL OR max_backup_retention_days > 0),\n  CONSTRAINT \"chk_retention_policies_safety_margin_days_46c21d91\" CHECK (reconciliation_safety_margin_days >= 1)\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"retention_policies\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"retention_policies\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"retention_policies\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.trainers",
+    "label": "Create table \"trainers\"",
+    "summary": "Creates table \"trainers\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "trainers"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"trainers\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"trainers\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"trainers\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"trainers\"",
+        "sql": "CREATE TABLE \"public\".\"trainers\" (\n  \"can_approve_reports\" bool DEFAULT true NOT NULL,\n  \"can_manage_exercises\" bool DEFAULT true NOT NULL,\n  \"can_manage_templates\" bool DEFAULT false NOT NULL,\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"id\" uuid DEFAULT (gen_random_uuid()) NOT NULL,\n  \"specialisation\" character varying(120),\n  \"updated_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"user_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"trainers\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"trainers\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"trainers\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.user_sessions",
+    "label": "Create table \"user_sessions\"",
+    "summary": "Creates table \"user_sessions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "user_sessions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"user_sessions\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"user_sessions\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"user_sessions\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"user_sessions\"",
+        "sql": "CREATE TABLE \"public\".\"user_sessions\" (\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"expires_at\" timestamptz NOT NULL,\n  \"id\" uuid DEFAULT (gen_random_uuid()) NOT NULL,\n  \"refresh_token_hash\" character varying(128) NOT NULL,\n  \"revoke_reason\" character varying(40),\n  \"revoked_at\" timestamptz,\n  \"token_family_id\" uuid NOT NULL,\n  \"user_agent\" character varying(255),\n  \"user_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"user_sessions\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"user_sessions\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"user_sessions\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.users",
+    "label": "Create table \"users\"",
+    "summary": "Creates table \"users\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "users"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"users\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"users\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"users\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"users\"",
+        "sql": "CREATE TABLE \"public\".\"users\" (\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"email\" character varying(180) NOT NULL,\n  \"full_name\" character varying(120) NOT NULL,\n  \"id\" uuid DEFAULT (gen_random_uuid()) NOT NULL,\n  \"is_active\" bool DEFAULT true NOT NULL,\n  \"last_login_at\" timestamptz,\n  \"password_hash\" text NOT NULL,\n  \"phone_e164\" character varying(20),\n  \"role\" character varying(20) NOT NULL,\n  \"updated_at\" timestamptz DEFAULT (now()) NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"chk_users_role_05b66894\" CHECK (role IN ('OWNER', 'TRAINER'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"users\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"users\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"users\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "unique.gym_settings.gym_settings_singleton_key_key",
+    "label": "Add unique constraint on \"gym_settings\" (singleton_key)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "gym_settings_singleton_key_key",
+        "table": "gym_settings"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"gym_settings_singleton_key_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "gym_settings_singleton_key_key",
+          "public",
+          "\"public\".\"gym_settings\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"gym_settings_singleton_key_key\" on \"gym_settings\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"gym_settings_singleton_key_key\"",
+        "sql": "ALTER TABLE \"public\".\"gym_settings\" ADD CONSTRAINT \"gym_settings_singleton_key_key\" UNIQUE (\"singleton_key\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"gym_settings_singleton_key_key\" exists on (singleton_key)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "gym_settings_singleton_key_key",
+          "public",
+          "\"public\".\"gym_settings\"",
+          "u",
+          "[\"singleton_key\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.member_health_records.member_health_records_member_id_key",
+    "label": "Add unique constraint on \"member_health_records\" (member_id)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "member_health_records_member_id_key",
+        "table": "member_health_records"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"member_health_records_member_id_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "member_health_records_member_id_key",
+          "public",
+          "\"public\".\"member_health_records\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"member_health_records_member_id_key\" on \"member_health_records\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"member_health_records_member_id_key\"",
+        "sql": "ALTER TABLE \"public\".\"member_health_records\" ADD CONSTRAINT \"member_health_records_member_id_key\" UNIQUE (\"member_id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"member_health_records_member_id_key\" exists on (member_id)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "member_health_records_member_id_key",
+          "public",
+          "\"public\".\"member_health_records\"",
+          "u",
+          "[\"member_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.members.members_member_code_key",
+    "label": "Add unique constraint on \"members\" (member_code)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "members_member_code_key",
+        "table": "members"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"members_member_code_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "members_member_code_key",
+          "public",
+          "\"public\".\"members\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"members_member_code_key\" on \"members\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"members_member_code_key\"",
+        "sql": "ALTER TABLE \"public\".\"members\" ADD CONSTRAINT \"members_member_code_key\" UNIQUE (\"member_code\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"members_member_code_key\" exists on (member_code)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "members_member_code_key",
+          "public",
+          "\"public\".\"members\"",
+          "u",
+          "[\"member_code\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.members.members_whatsapp_number_e164_key",
+    "label": "Add unique constraint on \"members\" (whatsapp_number_e164)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "members_whatsapp_number_e164_key",
+        "table": "members"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"members_whatsapp_number_e164_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "members_whatsapp_number_e164_key",
+          "public",
+          "\"public\".\"members\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"members_whatsapp_number_e164_key\" on \"members\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"members_whatsapp_number_e164_key\"",
+        "sql": "ALTER TABLE \"public\".\"members\" ADD CONSTRAINT \"members_whatsapp_number_e164_key\" UNIQUE (\"whatsapp_number_e164\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"members_whatsapp_number_e164_key\" exists on (whatsapp_number_e164)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "members_whatsapp_number_e164_key",
+          "public",
+          "\"public\".\"members\"",
+          "u",
+          "[\"whatsapp_number_e164\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.trainers.trainers_user_id_key",
+    "label": "Add unique constraint on \"trainers\" (user_id)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "trainers_user_id_key",
+        "table": "trainers"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"trainers_user_id_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "trainers_user_id_key",
+          "public",
+          "\"public\".\"trainers\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"trainers_user_id_key\" on \"trainers\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"trainers_user_id_key\"",
+        "sql": "ALTER TABLE \"public\".\"trainers\" ADD CONSTRAINT \"trainers_user_id_key\" UNIQUE (\"user_id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"trainers_user_id_key\" exists on (user_id)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "trainers_user_id_key",
+          "public",
+          "\"public\".\"trainers\"",
+          "u",
+          "[\"user_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.user_sessions.user_sessions_refresh_token_hash_key",
+    "label": "Add unique constraint on \"user_sessions\" (refresh_token_hash)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "user_sessions_refresh_token_hash_key",
+        "table": "user_sessions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"user_sessions_refresh_token_hash_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "user_sessions_refresh_token_hash_key",
+          "public",
+          "\"public\".\"user_sessions\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"user_sessions_refresh_token_hash_key\" on \"user_sessions\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"user_sessions_refresh_token_hash_key\"",
+        "sql": "ALTER TABLE \"public\".\"user_sessions\" ADD CONSTRAINT \"user_sessions_refresh_token_hash_key\" UNIQUE (\"refresh_token_hash\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"user_sessions_refresh_token_hash_key\" exists on (refresh_token_hash)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "user_sessions_refresh_token_hash_key",
+          "public",
+          "\"public\".\"user_sessions\"",
+          "u",
+          "[\"refresh_token_hash\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.users.users_email_key",
+    "label": "Add unique constraint on \"users\" (email)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "users_email_key",
+        "table": "users"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"users_email_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "users_email_key",
+          "public",
+          "\"public\".\"users\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"users_email_key\" on \"users\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"users_email_key\"",
+        "sql": "ALTER TABLE \"public\".\"users\" ADD CONSTRAINT \"users_email_key\" UNIQUE (\"email\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"users_email_key\" exists on (email)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "users_email_key",
+          "public",
+          "\"public\".\"users\"",
+          "u",
+          "[\"email\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.users.users_phone_e164_key",
+    "label": "Add unique constraint on \"users\" (phone_e164)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "users_phone_e164_key",
+        "table": "users"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"users_phone_e164_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "users_phone_e164_key",
+          "public",
+          "\"public\".\"users\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"users_phone_e164_key\" on \"users\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"users_phone_e164_key\"",
+        "sql": "ALTER TABLE \"public\".\"users\" ADD CONSTRAINT \"users_phone_e164_key\" UNIQUE (\"phone_e164\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"users_phone_e164_key\" exists on (phone_e164)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "users_phone_e164_key",
+          "public",
+          "\"public\".\"users\"",
+          "u",
+          "[\"phone_e164\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.gym_settings.gym_settings_updated_by_user_id_idx_dcfe4374",
+    "label": "Create index \"gym_settings_updated_by_user_id_idx_dcfe4374\" on \"gym_settings\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "gym_settings_updated_by_user_id_idx_dcfe4374",
+        "table": "gym_settings"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"gym_settings_updated_by_user_id_idx_dcfe4374\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"gym_settings_updated_by_user_id_idx_dcfe4374\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"gym_settings_updated_by_user_id_idx_dcfe4374\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"gym_settings_updated_by_user_id_idx_dcfe4374\"",
+        "sql": "CREATE INDEX \"gym_settings_updated_by_user_id_idx_dcfe4374\" ON \"public\".\"gym_settings\" (\"updated_by_user_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"gym_settings_updated_by_user_id_idx_dcfe4374\" exists on \"gym_settings\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"gym_settings_updated_by_user_id_idx_dcfe4374\"",
+          "i",
+          "I",
+          "\"public\".\"gym_settings\"",
+          "btree",
+          "[\"updated_by_user_id\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.member_consents.member_consents_latest_lookup_idx",
+    "label": "Create index \"member_consents_latest_lookup_idx\" on \"member_consents\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "member_consents_latest_lookup_idx",
+        "table": "member_consents"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"member_consents_latest_lookup_idx\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"member_consents_latest_lookup_idx\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"member_consents_latest_lookup_idx\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"member_consents_latest_lookup_idx\"",
+        "sql": "CREATE INDEX \"member_consents_latest_lookup_idx\" ON \"public\".\"member_consents\" (\"member_id\", \"consent_type\", \"created_at\" DESC, \"id\" DESC)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"member_consents_latest_lookup_idx\" exists on \"member_consents\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"member_consents_latest_lookup_idx\"",
+          "i",
+          "I",
+          "\"public\".\"member_consents\"",
+          "btree",
+          "[\"member_id\",\"consent_type\",\"created_at\",\"id\"]",
+          "[0,0,3,3]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.member_consents.member_consents_member_id_idx_10d5a0e2",
+    "label": "Create index \"member_consents_member_id_idx_10d5a0e2\" on \"member_consents\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "member_consents_member_id_idx_10d5a0e2",
+        "table": "member_consents"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"member_consents_member_id_idx_10d5a0e2\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"member_consents_member_id_idx_10d5a0e2\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"member_consents_member_id_idx_10d5a0e2\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"member_consents_member_id_idx_10d5a0e2\"",
+        "sql": "CREATE INDEX \"member_consents_member_id_idx_10d5a0e2\" ON \"public\".\"member_consents\" (\"member_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"member_consents_member_id_idx_10d5a0e2\" exists on \"member_consents\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"member_consents_member_id_idx_10d5a0e2\"",
+          "i",
+          "I",
+          "\"public\".\"member_consents\"",
+          "btree",
+          "[\"member_id\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.member_consents.member_consents_recorded_by_user_id_idx_660e4f74",
+    "label": "Create index \"member_consents_recorded_by_user_id_idx_660e4f74\" on \"member_consents\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "member_consents_recorded_by_user_id_idx_660e4f74",
+        "table": "member_consents"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"member_consents_recorded_by_user_id_idx_660e4f74\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"member_consents_recorded_by_user_id_idx_660e4f74\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"member_consents_recorded_by_user_id_idx_660e4f74\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"member_consents_recorded_by_user_id_idx_660e4f74\"",
+        "sql": "CREATE INDEX \"member_consents_recorded_by_user_id_idx_660e4f74\" ON \"public\".\"member_consents\" (\"recorded_by_user_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"member_consents_recorded_by_user_id_idx_660e4f74\" exists on \"member_consents\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"member_consents_recorded_by_user_id_idx_660e4f74\"",
+          "i",
+          "I",
+          "\"public\".\"member_consents\"",
+          "btree",
+          "[\"recorded_by_user_id\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.member_goals.member_goals_changed_by_user_id_idx_01d65e87",
+    "label": "Create index \"member_goals_changed_by_user_id_idx_01d65e87\" on \"member_goals\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "member_goals_changed_by_user_id_idx_01d65e87",
+        "table": "member_goals"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"member_goals_changed_by_user_id_idx_01d65e87\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"member_goals_changed_by_user_id_idx_01d65e87\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"member_goals_changed_by_user_id_idx_01d65e87\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"member_goals_changed_by_user_id_idx_01d65e87\"",
+        "sql": "CREATE INDEX \"member_goals_changed_by_user_id_idx_01d65e87\" ON \"public\".\"member_goals\" (\"changed_by_user_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"member_goals_changed_by_user_id_idx_01d65e87\" exists on \"member_goals\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"member_goals_changed_by_user_id_idx_01d65e87\"",
+          "i",
+          "I",
+          "\"public\".\"member_goals\"",
+          "btree",
+          "[\"changed_by_user_id\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.member_goals.member_goals_member_id_idx_10d5a0e2",
+    "label": "Create index \"member_goals_member_id_idx_10d5a0e2\" on \"member_goals\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "member_goals_member_id_idx_10d5a0e2",
+        "table": "member_goals"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"member_goals_member_id_idx_10d5a0e2\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"member_goals_member_id_idx_10d5a0e2\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"member_goals_member_id_idx_10d5a0e2\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"member_goals_member_id_idx_10d5a0e2\"",
+        "sql": "CREATE INDEX \"member_goals_member_id_idx_10d5a0e2\" ON \"public\".\"member_goals\" (\"member_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"member_goals_member_id_idx_10d5a0e2\" exists on \"member_goals\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"member_goals_member_id_idx_10d5a0e2\"",
+          "i",
+          "I",
+          "\"public\".\"member_goals\"",
+          "btree",
+          "[\"member_id\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.member_goals.member_goals_one_current_per_member_idx_74d478ad",
+    "label": "Create index \"member_goals_one_current_per_member_idx_74d478ad\" on \"member_goals\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "member_goals_one_current_per_member_idx_74d478ad",
+        "table": "member_goals"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"member_goals_one_current_per_member_idx_74d478ad\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"member_goals_one_current_per_member_idx_74d478ad\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"member_goals_one_current_per_member_idx_74d478ad\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"member_goals_one_current_per_member_idx_74d478ad\"",
+        "sql": "CREATE UNIQUE INDEX \"member_goals_one_current_per_member_idx_74d478ad\" ON \"public\".\"member_goals\" (\"member_id\") WHERE (is_current = TRUE)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"member_goals_one_current_per_member_idx_74d478ad\" exists on \"member_goals\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND \"i\".\"indisunique\" AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NOT NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"member_goals_one_current_per_member_idx_74d478ad\"",
+          "i",
+          "I",
+          "\"public\".\"member_goals\"",
+          "btree",
+          "[\"member_id\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.member_health_records.member_health_records_recorded_by_user_id_idx_660e4f74",
+    "label": "Create index \"member_health_records_recorded_by_user_id_idx_660e4f74\" on \"member_health_records\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "member_health_records_recorded_by_user_id_idx_660e4f74",
+        "table": "member_health_records"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"member_health_records_recorded_by_user_id_idx_660e4f74\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"member_health_records_recorded_by_user_id_idx_660e4f74\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"member_health_records_recorded_by_user_id_idx_660e4f74\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"member_health_records_recorded_by_user_id_idx_660e4f74\"",
+        "sql": "CREATE INDEX \"member_health_records_recorded_by_user_id_idx_660e4f74\" ON \"public\".\"member_health_records\" (\"recorded_by_user_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"member_health_records_recorded_by_user_id_idx_660e4f74\" exists on \"member_health_records\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"member_health_records_recorded_by_user_id_idx_660e4f74\"",
+          "i",
+          "I",
+          "\"public\".\"member_health_records\"",
+          "btree",
+          "[\"recorded_by_user_id\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.members.members_archived_deletion_scheduled_at_idx_0d7345d5",
+    "label": "Create index \"members_archived_deletion_scheduled_at_idx_0d7345d5\" on \"members\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "members_archived_deletion_scheduled_at_idx_0d7345d5",
+        "table": "members"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"members_archived_deletion_scheduled_at_idx_0d7345d5\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"members_archived_deletion_scheduled_at_idx_0d7345d5\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"members_archived_deletion_scheduled_at_idx_0d7345d5\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"members_archived_deletion_scheduled_at_idx_0d7345d5\"",
+        "sql": "CREATE INDEX \"members_archived_deletion_scheduled_at_idx_0d7345d5\" ON \"public\".\"members\" (\"deletion_scheduled_at\") WHERE (membership_status = 'ARCHIVED')",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"members_archived_deletion_scheduled_at_idx_0d7345d5\" exists on \"members\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NOT NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"members_archived_deletion_scheduled_at_idx_0d7345d5\"",
+          "i",
+          "I",
+          "\"public\".\"members\"",
+          "btree",
+          "[\"deletion_scheduled_at\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.members.members_assigned_trainer_id_idx_29f5558d",
+    "label": "Create index \"members_assigned_trainer_id_idx_29f5558d\" on \"members\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "members_assigned_trainer_id_idx_29f5558d",
+        "table": "members"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"members_assigned_trainer_id_idx_29f5558d\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"members_assigned_trainer_id_idx_29f5558d\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"members_assigned_trainer_id_idx_29f5558d\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"members_assigned_trainer_id_idx_29f5558d\"",
+        "sql": "CREATE INDEX \"members_assigned_trainer_id_idx_29f5558d\" ON \"public\".\"members\" (\"assigned_trainer_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"members_assigned_trainer_id_idx_29f5558d\" exists on \"members\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"members_assigned_trainer_id_idx_29f5558d\"",
+          "i",
+          "I",
+          "\"public\".\"members\"",
+          "btree",
+          "[\"assigned_trainer_id\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.members.members_created_by_user_id_idx_764eade2",
+    "label": "Create index \"members_created_by_user_id_idx_764eade2\" on \"members\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "members_created_by_user_id_idx_764eade2",
+        "table": "members"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"members_created_by_user_id_idx_764eade2\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"members_created_by_user_id_idx_764eade2\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"members_created_by_user_id_idx_764eade2\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"members_created_by_user_id_idx_764eade2\"",
+        "sql": "CREATE INDEX \"members_created_by_user_id_idx_764eade2\" ON \"public\".\"members\" (\"created_by_user_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"members_created_by_user_id_idx_764eade2\" exists on \"members\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"members_created_by_user_id_idx_764eade2\"",
+          "i",
+          "I",
+          "\"public\".\"members\"",
+          "btree",
+          "[\"created_by_user_id\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.members.members_membership_status_assigned_trainer_id_idx",
+    "label": "Create index \"members_membership_status_assigned_trainer_id_idx\" on \"members\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "members_membership_status_assigned_trainer_id_idx",
+        "table": "members"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"members_membership_status_assigned_trainer_id_idx\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"members_membership_status_assigned_trainer_id_idx\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"members_membership_status_assigned_trainer_id_idx\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"members_membership_status_assigned_trainer_id_idx\"",
+        "sql": "CREATE INDEX \"members_membership_status_assigned_trainer_id_idx\" ON \"public\".\"members\" (\"membership_status\", \"assigned_trainer_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"members_membership_status_assigned_trainer_id_idx\" exists on \"members\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"members_membership_status_assigned_trainer_id_idx\"",
+          "i",
+          "I",
+          "\"public\".\"members\"",
+          "btree",
+          "[\"membership_status\",\"assigned_trainer_id\"]",
+          "[0,0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.members.members_retention_policy_id_idx_2b39b416",
+    "label": "Create index \"members_retention_policy_id_idx_2b39b416\" on \"members\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "members_retention_policy_id_idx_2b39b416",
+        "table": "members"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"members_retention_policy_id_idx_2b39b416\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"members_retention_policy_id_idx_2b39b416\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"members_retention_policy_id_idx_2b39b416\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"members_retention_policy_id_idx_2b39b416\"",
+        "sql": "CREATE INDEX \"members_retention_policy_id_idx_2b39b416\" ON \"public\".\"members\" (\"retention_policy_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"members_retention_policy_id_idx_2b39b416\" exists on \"members\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"members_retention_policy_id_idx_2b39b416\"",
+          "i",
+          "I",
+          "\"public\".\"members\"",
+          "btree",
+          "[\"retention_policy_id\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.retention_policies.retention_policies_one_current_idx_e77f80a7",
+    "label": "Create index \"retention_policies_one_current_idx_e77f80a7\" on \"retention_policies\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "retention_policies_one_current_idx_e77f80a7",
+        "table": "retention_policies"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"retention_policies_one_current_idx_e77f80a7\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"retention_policies_one_current_idx_e77f80a7\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"retention_policies_one_current_idx_e77f80a7\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"retention_policies_one_current_idx_e77f80a7\"",
+        "sql": "CREATE UNIQUE INDEX \"retention_policies_one_current_idx_e77f80a7\" ON \"public\".\"retention_policies\" (\"is_current\") WHERE (is_current = TRUE)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"retention_policies_one_current_idx_e77f80a7\" exists on \"retention_policies\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND \"i\".\"indisunique\" AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NOT NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"retention_policies_one_current_idx_e77f80a7\"",
+          "i",
+          "I",
+          "\"public\".\"retention_policies\"",
+          "btree",
+          "[\"is_current\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.retention_policies.retention_policies_updated_by_user_id_idx_dcfe4374",
+    "label": "Create index \"retention_policies_updated_by_user_id_idx_dcfe4374\" on \"retention_policies\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "retention_policies_updated_by_user_id_idx_dcfe4374",
+        "table": "retention_policies"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"retention_policies_updated_by_user_id_idx_dcfe4374\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"retention_policies_updated_by_user_id_idx_dcfe4374\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"retention_policies_updated_by_user_id_idx_dcfe4374\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"retention_policies_updated_by_user_id_idx_dcfe4374\"",
+        "sql": "CREATE INDEX \"retention_policies_updated_by_user_id_idx_dcfe4374\" ON \"public\".\"retention_policies\" (\"updated_by_user_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"retention_policies_updated_by_user_id_idx_dcfe4374\" exists on \"retention_policies\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"retention_policies_updated_by_user_id_idx_dcfe4374\"",
+          "i",
+          "I",
+          "\"public\".\"retention_policies\"",
+          "btree",
+          "[\"updated_by_user_id\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.user_sessions.user_sessions_token_family_id_idx",
+    "label": "Create index \"user_sessions_token_family_id_idx\" on \"user_sessions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "user_sessions_token_family_id_idx",
+        "table": "user_sessions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"user_sessions_token_family_id_idx\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"user_sessions_token_family_id_idx\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"user_sessions_token_family_id_idx\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"user_sessions_token_family_id_idx\"",
+        "sql": "CREATE INDEX \"user_sessions_token_family_id_idx\" ON \"public\".\"user_sessions\" (\"token_family_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"user_sessions_token_family_id_idx\" exists on \"user_sessions\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"user_sessions_token_family_id_idx\"",
+          "i",
+          "I",
+          "\"public\".\"user_sessions\"",
+          "btree",
+          "[\"token_family_id\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.user_sessions.user_sessions_user_id_idx_6c952402",
+    "label": "Create index \"user_sessions_user_id_idx_6c952402\" on \"user_sessions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "user_sessions_user_id_idx_6c952402",
+        "table": "user_sessions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"user_sessions_user_id_idx_6c952402\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"user_sessions_user_id_idx_6c952402\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"user_sessions_user_id_idx_6c952402\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"user_sessions_user_id_idx_6c952402\"",
+        "sql": "CREATE INDEX \"user_sessions_user_id_idx_6c952402\" ON \"public\".\"user_sessions\" (\"user_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"user_sessions_user_id_idx_6c952402\" exists on \"user_sessions\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"user_sessions_user_id_idx_6c952402\"",
+          "i",
+          "I",
+          "\"public\".\"user_sessions\"",
+          "btree",
+          "[\"user_id\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.user_sessions.user_sessions_user_id_revoked_at_idx",
+    "label": "Create index \"user_sessions_user_id_revoked_at_idx\" on \"user_sessions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "user_sessions_user_id_revoked_at_idx",
+        "table": "user_sessions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"user_sessions_user_id_revoked_at_idx\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"user_sessions_user_id_revoked_at_idx\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"user_sessions_user_id_revoked_at_idx\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"user_sessions_user_id_revoked_at_idx\"",
+        "sql": "CREATE INDEX \"user_sessions_user_id_revoked_at_idx\" ON \"public\".\"user_sessions\" (\"user_id\", \"revoked_at\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"user_sessions_user_id_revoked_at_idx\" exists on \"user_sessions\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"user_sessions_user_id_revoked_at_idx\"",
+          "i",
+          "I",
+          "\"public\".\"user_sessions\"",
+          "btree",
+          "[\"user_id\",\"revoked_at\"]",
+          "[0,0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.gym_settings.gym_settings_updated_by_user_id_fkey",
+    "label": "Add foreign key \"gym_settings_updated_by_user_id_fkey\" on \"gym_settings\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "gym_settings_updated_by_user_id_fkey",
+        "table": "gym_settings"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"gym_settings_updated_by_user_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "gym_settings_updated_by_user_id_fkey",
+          "public",
+          "\"public\".\"gym_settings\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"gym_settings_updated_by_user_id_fkey\" on \"gym_settings\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"gym_settings_updated_by_user_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"gym_settings\"\nADD CONSTRAINT \"gym_settings_updated_by_user_id_fkey\"\nFOREIGN KEY (\"updated_by_user_id\")\nREFERENCES \"public\".\"users\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"gym_settings_updated_by_user_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "gym_settings_updated_by_user_id_fkey",
+          "public",
+          "\"public\".\"gym_settings\"",
+          "f",
+          "[\"updated_by_user_id\"]",
+          "\"public\".\"users\"",
+          "[\"id\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.member_consents.member_consents_member_id_fkey",
+    "label": "Add foreign key \"member_consents_member_id_fkey\" on \"member_consents\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "member_consents_member_id_fkey",
+        "table": "member_consents"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"member_consents_member_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "member_consents_member_id_fkey",
+          "public",
+          "\"public\".\"member_consents\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"member_consents_member_id_fkey\" on \"member_consents\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"member_consents_member_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"member_consents\"\nADD CONSTRAINT \"member_consents_member_id_fkey\"\nFOREIGN KEY (\"member_id\")\nREFERENCES \"public\".\"members\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"member_consents_member_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "member_consents_member_id_fkey",
+          "public",
+          "\"public\".\"member_consents\"",
+          "f",
+          "[\"member_id\"]",
+          "\"public\".\"members\"",
+          "[\"id\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.member_consents.member_consents_recorded_by_user_id_fkey",
+    "label": "Add foreign key \"member_consents_recorded_by_user_id_fkey\" on \"member_consents\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "member_consents_recorded_by_user_id_fkey",
+        "table": "member_consents"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"member_consents_recorded_by_user_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "member_consents_recorded_by_user_id_fkey",
+          "public",
+          "\"public\".\"member_consents\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"member_consents_recorded_by_user_id_fkey\" on \"member_consents\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"member_consents_recorded_by_user_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"member_consents\"\nADD CONSTRAINT \"member_consents_recorded_by_user_id_fkey\"\nFOREIGN KEY (\"recorded_by_user_id\")\nREFERENCES \"public\".\"users\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"member_consents_recorded_by_user_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "member_consents_recorded_by_user_id_fkey",
+          "public",
+          "\"public\".\"member_consents\"",
+          "f",
+          "[\"recorded_by_user_id\"]",
+          "\"public\".\"users\"",
+          "[\"id\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.member_goals.member_goals_changed_by_user_id_fkey",
+    "label": "Add foreign key \"member_goals_changed_by_user_id_fkey\" on \"member_goals\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "member_goals_changed_by_user_id_fkey",
+        "table": "member_goals"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"member_goals_changed_by_user_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "member_goals_changed_by_user_id_fkey",
+          "public",
+          "\"public\".\"member_goals\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"member_goals_changed_by_user_id_fkey\" on \"member_goals\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"member_goals_changed_by_user_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"member_goals\"\nADD CONSTRAINT \"member_goals_changed_by_user_id_fkey\"\nFOREIGN KEY (\"changed_by_user_id\")\nREFERENCES \"public\".\"users\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"member_goals_changed_by_user_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "member_goals_changed_by_user_id_fkey",
+          "public",
+          "\"public\".\"member_goals\"",
+          "f",
+          "[\"changed_by_user_id\"]",
+          "\"public\".\"users\"",
+          "[\"id\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.member_goals.member_goals_member_id_fkey",
+    "label": "Add foreign key \"member_goals_member_id_fkey\" on \"member_goals\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "member_goals_member_id_fkey",
+        "table": "member_goals"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"member_goals_member_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "member_goals_member_id_fkey",
+          "public",
+          "\"public\".\"member_goals\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"member_goals_member_id_fkey\" on \"member_goals\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"member_goals_member_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"member_goals\"\nADD CONSTRAINT \"member_goals_member_id_fkey\"\nFOREIGN KEY (\"member_id\")\nREFERENCES \"public\".\"members\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"member_goals_member_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "member_goals_member_id_fkey",
+          "public",
+          "\"public\".\"member_goals\"",
+          "f",
+          "[\"member_id\"]",
+          "\"public\".\"members\"",
+          "[\"id\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.member_health_records.member_health_records_recorded_by_user_id_fkey",
+    "label": "Add foreign key \"member_health_records_recorded_by_user_id_fkey\" on \"member_health_records\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "member_health_records_recorded_by_user_id_fkey",
+        "table": "member_health_records"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"member_health_records_recorded_by_user_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "member_health_records_recorded_by_user_id_fkey",
+          "public",
+          "\"public\".\"member_health_records\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"member_health_records_recorded_by_user_id_fkey\" on \"member_health_records\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"member_health_records_recorded_by_user_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"member_health_records\"\nADD CONSTRAINT \"member_health_records_recorded_by_user_id_fkey\"\nFOREIGN KEY (\"recorded_by_user_id\")\nREFERENCES \"public\".\"users\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"member_health_records_recorded_by_user_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "member_health_records_recorded_by_user_id_fkey",
+          "public",
+          "\"public\".\"member_health_records\"",
+          "f",
+          "[\"recorded_by_user_id\"]",
+          "\"public\".\"users\"",
+          "[\"id\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.member_health_records.member_health_records_member_id_fkey",
+    "label": "Add foreign key \"member_health_records_member_id_fkey\" on \"member_health_records\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "member_health_records_member_id_fkey",
+        "table": "member_health_records"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"member_health_records_member_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "member_health_records_member_id_fkey",
+          "public",
+          "\"public\".\"member_health_records\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"member_health_records_member_id_fkey\" on \"member_health_records\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"member_health_records_member_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"member_health_records\"\nADD CONSTRAINT \"member_health_records_member_id_fkey\"\nFOREIGN KEY (\"member_id\")\nREFERENCES \"public\".\"members\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"member_health_records_member_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "member_health_records_member_id_fkey",
+          "public",
+          "\"public\".\"member_health_records\"",
+          "f",
+          "[\"member_id\"]",
+          "\"public\".\"members\"",
+          "[\"id\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.members.members_assigned_trainer_id_fkey",
+    "label": "Add foreign key \"members_assigned_trainer_id_fkey\" on \"members\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "members_assigned_trainer_id_fkey",
+        "table": "members"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"members_assigned_trainer_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "members_assigned_trainer_id_fkey",
+          "public",
+          "\"public\".\"members\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"members_assigned_trainer_id_fkey\" on \"members\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"members_assigned_trainer_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"members\"\nADD CONSTRAINT \"members_assigned_trainer_id_fkey\"\nFOREIGN KEY (\"assigned_trainer_id\")\nREFERENCES \"public\".\"trainers\" (\"user_id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"members_assigned_trainer_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "members_assigned_trainer_id_fkey",
+          "public",
+          "\"public\".\"members\"",
+          "f",
+          "[\"assigned_trainer_id\"]",
+          "\"public\".\"trainers\"",
+          "[\"user_id\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.members.members_created_by_user_id_fkey",
+    "label": "Add foreign key \"members_created_by_user_id_fkey\" on \"members\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "members_created_by_user_id_fkey",
+        "table": "members"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"members_created_by_user_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "members_created_by_user_id_fkey",
+          "public",
+          "\"public\".\"members\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"members_created_by_user_id_fkey\" on \"members\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"members_created_by_user_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"members\"\nADD CONSTRAINT \"members_created_by_user_id_fkey\"\nFOREIGN KEY (\"created_by_user_id\")\nREFERENCES \"public\".\"users\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"members_created_by_user_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "members_created_by_user_id_fkey",
+          "public",
+          "\"public\".\"members\"",
+          "f",
+          "[\"created_by_user_id\"]",
+          "\"public\".\"users\"",
+          "[\"id\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.members.members_retention_policy_id_fkey",
+    "label": "Add foreign key \"members_retention_policy_id_fkey\" on \"members\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "members_retention_policy_id_fkey",
+        "table": "members"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"members_retention_policy_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "members_retention_policy_id_fkey",
+          "public",
+          "\"public\".\"members\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"members_retention_policy_id_fkey\" on \"members\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"members_retention_policy_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"members\"\nADD CONSTRAINT \"members_retention_policy_id_fkey\"\nFOREIGN KEY (\"retention_policy_id\")\nREFERENCES \"public\".\"retention_policies\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"members_retention_policy_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "members_retention_policy_id_fkey",
+          "public",
+          "\"public\".\"members\"",
+          "f",
+          "[\"retention_policy_id\"]",
+          "\"public\".\"retention_policies\"",
+          "[\"id\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.retention_policies.retention_policies_updated_by_user_id_fkey",
+    "label": "Add foreign key \"retention_policies_updated_by_user_id_fkey\" on \"retention_policies\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "retention_policies_updated_by_user_id_fkey",
+        "table": "retention_policies"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"retention_policies_updated_by_user_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "retention_policies_updated_by_user_id_fkey",
+          "public",
+          "\"public\".\"retention_policies\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"retention_policies_updated_by_user_id_fkey\" on \"retention_policies\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"retention_policies_updated_by_user_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"retention_policies\"\nADD CONSTRAINT \"retention_policies_updated_by_user_id_fkey\"\nFOREIGN KEY (\"updated_by_user_id\")\nREFERENCES \"public\".\"users\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"retention_policies_updated_by_user_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "retention_policies_updated_by_user_id_fkey",
+          "public",
+          "\"public\".\"retention_policies\"",
+          "f",
+          "[\"updated_by_user_id\"]",
+          "\"public\".\"users\"",
+          "[\"id\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.trainers.trainers_user_id_fkey",
+    "label": "Add foreign key \"trainers_user_id_fkey\" on \"trainers\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "trainers_user_id_fkey",
+        "table": "trainers"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"trainers_user_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "trainers_user_id_fkey",
+          "public",
+          "\"public\".\"trainers\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"trainers_user_id_fkey\" on \"trainers\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"trainers_user_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"trainers\"\nADD CONSTRAINT \"trainers_user_id_fkey\"\nFOREIGN KEY (\"user_id\")\nREFERENCES \"public\".\"users\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"trainers_user_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "trainers_user_id_fkey",
+          "public",
+          "\"public\".\"trainers\"",
+          "f",
+          "[\"user_id\"]",
+          "\"public\".\"users\"",
+          "[\"id\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.user_sessions.user_sessions_user_id_fkey",
+    "label": "Add foreign key \"user_sessions_user_id_fkey\" on \"user_sessions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "user_sessions_user_id_fkey",
+        "table": "user_sessions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"user_sessions_user_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "user_sessions_user_id_fkey",
+          "public",
+          "\"public\".\"user_sessions\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"user_sessions_user_id_fkey\" on \"user_sessions\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"user_sessions_user_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"user_sessions\"\nADD CONSTRAINT \"user_sessions_user_id_fkey\"\nFOREIGN KEY (\"user_id\")\nREFERENCES \"public\".\"users\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"user_sessions_user_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "user_sessions_user_id_fkey",
+          "public",
+          "\"public\".\"user_sessions\"",
+          "f",
+          "[\"user_id\"]",
+          "\"public\".\"users\"",
+          "[\"id\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rawSql.function.enforce_trainer_user_role",
+    "label": "Create trigger function \"enforce_trainer_user_role\" on \"public\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "dependency",
+        "name": "enforce_trainer_user_role"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure function \"enforce_trainer_user_role\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 FROM \"pg_proc\" AS p INNER JOIN \"pg_namespace\" AS n ON n.\"oid\" = p.\"pronamespace\" WHERE n.\"nspname\" = $1 AND p.\"proname\" = $2 AND p.\"prokind\" = $3) AS \"result\"",
+        "params": [
+          "public",
+          "enforce_trainer_user_role",
+          "f"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "function \"public\".\"enforce_trainer_user_role\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create function \"public\".\"enforce_trainer_user_role\"()",
+        "sql": "CREATE OR REPLACE FUNCTION \"public\".\"enforce_trainer_user_role\"()\nRETURNS trigger\nLANGUAGE plpgsql\nSET search_path = pg_catalog, public\nAS $$\nDECLARE\n  v_role varchar(20);\nBEGIN\n  -- FOR SHARE blocks concurrent UPDATE/DELETE on the referenced users row until commit\n  SELECT u.\"role\"\n    INTO v_role\n    FROM \"public\".\"users\" AS u\n   WHERE u.\"id\" = NEW.\"user_id\"\n     FOR SHARE;\n\n  IF NOT FOUND OR v_role IS DISTINCT FROM 'TRAINER' THEN\n    RAISE EXCEPTION 'Trainer profile user_id % must reference a user with role TRAINER', NEW.\"user_id\"\n      USING ERRCODE = 'check_violation';\n  END IF;\n\n  RETURN NEW;\nEND;\n$$",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify function \"enforce_trainer_user_role\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 FROM \"pg_proc\" AS p INNER JOIN \"pg_namespace\" AS n ON n.\"oid\" = p.\"pronamespace\" WHERE n.\"nspname\" = $1 AND p.\"proname\" = $2 AND p.\"prokind\" = $3) AS \"result\"",
+        "params": [
+          "public",
+          "enforce_trainer_user_role",
+          "f"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "function \"public\".\"enforce_trainer_user_role\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "rawSql.trigger.trainers.trg_trainers_enforce_user_role",
+    "label": "Create trigger \"trg_trainers_enforce_user_role\" on \"trainers\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "dependency",
+        "name": "trg_trainers_enforce_user_role",
+        "table": "trainers"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure trigger \"trg_trainers_enforce_user_role\" does not exist on \"trainers\"",
+        "sql": "SELECT NOT EXISTS (SELECT 1 FROM \"pg_trigger\" AS t WHERE t.\"tgrelid\" = to_regclass($1) AND t.\"tgname\" = $2 AND NOT t.\"tgisinternal\") AS \"result\"",
+        "params": [
+          "\"public\".\"trainers\"",
+          "trg_trainers_enforce_user_role"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "trigger \"trg_trainers_enforce_user_role\" on \"trainers\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create trigger \"trg_trainers_enforce_user_role\" on \"public\".\"trainers\"",
+        "sql": "CREATE TRIGGER \"trg_trainers_enforce_user_role\"\nBEFORE INSERT OR UPDATE OF \"user_id\" ON \"public\".\"trainers\"\nFOR EACH ROW\nEXECUTE FUNCTION \"public\".\"enforce_trainer_user_role\"()",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify trigger \"trg_trainers_enforce_user_role\" exists on \"trainers\"",
+        "sql": "SELECT EXISTS (SELECT 1 FROM \"pg_trigger\" AS t WHERE t.\"tgrelid\" = to_regclass($1) AND t.\"tgname\" = $2 AND NOT t.\"tgisinternal\") AS \"result\"",
+        "params": [
+          "\"public\".\"trainers\"",
+          "trg_trainers_enforce_user_role"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "trigger \"trg_trainers_enforce_user_role\" on \"trainers\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "rawSql.function.prevent_trainer_user_role_downgrade",
+    "label": "Create trigger function \"prevent_trainer_user_role_downgrade\" on \"public\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "dependency",
+        "name": "prevent_trainer_user_role_downgrade"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure function \"prevent_trainer_user_role_downgrade\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 FROM \"pg_proc\" AS p INNER JOIN \"pg_namespace\" AS n ON n.\"oid\" = p.\"pronamespace\" WHERE n.\"nspname\" = $1 AND p.\"proname\" = $2 AND p.\"prokind\" = $3) AS \"result\"",
+        "params": [
+          "public",
+          "prevent_trainer_user_role_downgrade",
+          "f"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "function \"public\".\"prevent_trainer_user_role_downgrade\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create function \"public\".\"prevent_trainer_user_role_downgrade\"()",
+        "sql": "CREATE OR REPLACE FUNCTION \"public\".\"prevent_trainer_user_role_downgrade\"()\nRETURNS trigger\nLANGUAGE plpgsql\nSET search_path = pg_catalog, public\nAS $$\nBEGIN\n  IF OLD.\"role\" = 'TRAINER' AND NEW.\"role\" IS DISTINCT FROM 'TRAINER' THEN\n    IF EXISTS (SELECT 1 FROM \"public\".\"trainers\" AS t WHERE t.\"user_id\" = NEW.\"id\") THEN\n      RAISE EXCEPTION 'Cannot change role of user % from TRAINER while a trainers profile references it', NEW.\"id\"\n        USING ERRCODE = 'integrity_constraint_violation';\n    END IF;\n  END IF;\n\n  RETURN NEW;\nEND;\n$$",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify function \"prevent_trainer_user_role_downgrade\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 FROM \"pg_proc\" AS p INNER JOIN \"pg_namespace\" AS n ON n.\"oid\" = p.\"pronamespace\" WHERE n.\"nspname\" = $1 AND p.\"proname\" = $2 AND p.\"prokind\" = $3) AS \"result\"",
+        "params": [
+          "public",
+          "prevent_trainer_user_role_downgrade",
+          "f"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "function \"public\".\"prevent_trainer_user_role_downgrade\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "rawSql.trigger.users.trg_users_prevent_trainer_role_change",
+    "label": "Create trigger \"trg_users_prevent_trainer_role_change\" on \"users\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "dependency",
+        "name": "trg_users_prevent_trainer_role_change",
+        "table": "users"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure trigger \"trg_users_prevent_trainer_role_change\" does not exist on \"users\"",
+        "sql": "SELECT NOT EXISTS (SELECT 1 FROM \"pg_trigger\" AS t WHERE t.\"tgrelid\" = to_regclass($1) AND t.\"tgname\" = $2 AND NOT t.\"tgisinternal\") AS \"result\"",
+        "params": [
+          "\"public\".\"users\"",
+          "trg_users_prevent_trainer_role_change"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "trigger \"trg_users_prevent_trainer_role_change\" on \"users\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create AFTER UPDATE trigger \"trg_users_prevent_trainer_role_change\" on \"public\".\"users\"",
+        "sql": "-- AFTER UPDATE runs after the users row lock is held, pairing with FOR SHARE in trainers/members triggers\nCREATE TRIGGER \"trg_users_prevent_trainer_role_change\"\nAFTER UPDATE OF \"role\" ON \"public\".\"users\"\nFOR EACH ROW\nEXECUTE FUNCTION \"public\".\"prevent_trainer_user_role_downgrade\"()",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify trigger \"trg_users_prevent_trainer_role_change\" exists on \"users\"",
+        "sql": "SELECT EXISTS (SELECT 1 FROM \"pg_trigger\" AS t WHERE t.\"tgrelid\" = to_regclass($1) AND t.\"tgname\" = $2 AND NOT t.\"tgisinternal\") AS \"result\"",
+        "params": [
+          "\"public\".\"users\"",
+          "trg_users_prevent_trainer_role_change"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "trigger \"trg_users_prevent_trainer_role_change\" on \"users\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "rawSql.function.enforce_member_assigned_trainer_active",
+    "label": "Create trigger function \"enforce_member_assigned_trainer_active\" on \"public\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "dependency",
+        "name": "enforce_member_assigned_trainer_active"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure function \"enforce_member_assigned_trainer_active\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 FROM \"pg_proc\" AS p INNER JOIN \"pg_namespace\" AS n ON n.\"oid\" = p.\"pronamespace\" WHERE n.\"nspname\" = $1 AND p.\"proname\" = $2 AND p.\"prokind\" = $3) AS \"result\"",
+        "params": [
+          "public",
+          "enforce_member_assigned_trainer_active",
+          "f"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "function \"public\".\"enforce_member_assigned_trainer_active\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create function \"public\".\"enforce_member_assigned_trainer_active\"()",
+        "sql": "CREATE OR REPLACE FUNCTION \"public\".\"enforce_member_assigned_trainer_active\"()\nRETURNS trigger\nLANGUAGE plpgsql\nSET search_path = pg_catalog, public\nAS $$\nDECLARE\n  v_role varchar(20);\n  v_is_active boolean;\nBEGIN\n  IF NEW.\"assigned_trainer_id\" IS NULL THEN\n    RETURN NEW;\n  END IF;\n\n  IF TG_OP = 'INSERT' OR NEW.\"assigned_trainer_id\" IS DISTINCT FROM OLD.\"assigned_trainer_id\" THEN\n    -- FOR SHARE OF u, t prevents concurrent role/is_active changes or trainer deletion during assignment\n    SELECT u.\"role\", u.\"is_active\"\n      INTO v_role, v_is_active\n      FROM \"public\".\"users\" AS u\n      INNER JOIN \"public\".\"trainers\" AS t ON t.\"user_id\" = u.\"id\"\n     WHERE u.\"id\" = NEW.\"assigned_trainer_id\"\n       FOR SHARE OF u, t;\n\n    IF NOT FOUND OR v_role IS DISTINCT FROM 'TRAINER' OR v_is_active IS NOT TRUE THEN\n      RAISE EXCEPTION 'Member assigned_trainer_id % must reference an active TRAINER user account', NEW.\"assigned_trainer_id\"\n        USING ERRCODE = 'check_violation';\n    END IF;\n  END IF;\n\n  RETURN NEW;\nEND;\n$$",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify function \"enforce_member_assigned_trainer_active\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 FROM \"pg_proc\" AS p INNER JOIN \"pg_namespace\" AS n ON n.\"oid\" = p.\"pronamespace\" WHERE n.\"nspname\" = $1 AND p.\"proname\" = $2 AND p.\"prokind\" = $3) AS \"result\"",
+        "params": [
+          "public",
+          "enforce_member_assigned_trainer_active",
+          "f"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "function \"public\".\"enforce_member_assigned_trainer_active\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "rawSql.trigger.members.trg_members_enforce_assigned_trainer_active",
+    "label": "Create trigger \"trg_members_enforce_assigned_trainer_active\" on \"members\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "dependency",
+        "name": "trg_members_enforce_assigned_trainer_active",
+        "table": "members"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure trigger \"trg_members_enforce_assigned_trainer_active\" does not exist on \"members\"",
+        "sql": "SELECT NOT EXISTS (SELECT 1 FROM \"pg_trigger\" AS t WHERE t.\"tgrelid\" = to_regclass($1) AND t.\"tgname\" = $2 AND NOT t.\"tgisinternal\") AS \"result\"",
+        "params": [
+          "\"public\".\"members\"",
+          "trg_members_enforce_assigned_trainer_active"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "trigger \"trg_members_enforce_assigned_trainer_active\" on \"members\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create trigger \"trg_members_enforce_assigned_trainer_active\" on \"public\".\"members\"",
+        "sql": "CREATE TRIGGER \"trg_members_enforce_assigned_trainer_active\"\nBEFORE INSERT OR UPDATE OF \"assigned_trainer_id\" ON \"public\".\"members\"\nFOR EACH ROW\nEXECUTE FUNCTION \"public\".\"enforce_member_assigned_trainer_active\"()",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify trigger \"trg_members_enforce_assigned_trainer_active\" exists on \"members\"",
+        "sql": "SELECT EXISTS (SELECT 1 FROM \"pg_trigger\" AS t WHERE t.\"tgrelid\" = to_regclass($1) AND t.\"tgname\" = $2 AND NOT t.\"tgisinternal\") AS \"result\"",
+        "params": [
+          "\"public\".\"members\"",
+          "trg_members_enforce_assigned_trainer_active"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "trigger \"trg_members_enforce_assigned_trainer_active\" on \"members\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "rawSql.function.prevent_member_consents_mutation",
+    "label": "Create trigger function \"prevent_member_consents_mutation\" on \"public\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "dependency",
+        "name": "prevent_member_consents_mutation"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure function \"prevent_member_consents_mutation\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 FROM \"pg_proc\" AS p INNER JOIN \"pg_namespace\" AS n ON n.\"oid\" = p.\"pronamespace\" WHERE n.\"nspname\" = $1 AND p.\"proname\" = $2 AND p.\"prokind\" = $3) AS \"result\"",
+        "params": [
+          "public",
+          "prevent_member_consents_mutation",
+          "f"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "function \"public\".\"prevent_member_consents_mutation\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create function \"public\".\"prevent_member_consents_mutation\"()",
+        "sql": "CREATE OR REPLACE FUNCTION \"public\".\"prevent_member_consents_mutation\"()\nRETURNS trigger\nLANGUAGE plpgsql\nSET search_path = pg_catalog, public\nAS $$\nBEGIN\n  IF TG_OP = 'UPDATE' THEN\n    RAISE EXCEPTION 'member_consents is strictly append-only; UPDATE is prohibited'\n      USING ERRCODE = 'insufficient_privilege';\n  ELSIF TG_OP = 'DELETE' THEN\n    RAISE EXCEPTION 'member_consents is strictly append-only; DELETE is prohibited'\n      USING ERRCODE = 'insufficient_privilege';\n  ELSIF TG_OP = 'TRUNCATE' THEN\n    RAISE EXCEPTION 'member_consents is strictly append-only; TRUNCATE is prohibited'\n      USING ERRCODE = 'insufficient_privilege';\n  END IF;\n\n  RAISE EXCEPTION 'member_consents is strictly append-only; operation % is prohibited', TG_OP\n    USING ERRCODE = 'insufficient_privilege';\nEND;\n$$",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify function \"prevent_member_consents_mutation\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 FROM \"pg_proc\" AS p INNER JOIN \"pg_namespace\" AS n ON n.\"oid\" = p.\"pronamespace\" WHERE n.\"nspname\" = $1 AND p.\"proname\" = $2 AND p.\"prokind\" = $3) AS \"result\"",
+        "params": [
+          "public",
+          "prevent_member_consents_mutation",
+          "f"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "function \"public\".\"prevent_member_consents_mutation\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "rawSql.trigger.member_consents.trg_member_consents_append_only",
+    "label": "Create trigger \"trg_member_consents_append_only\" on \"member_consents\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "dependency",
+        "name": "trg_member_consents_append_only",
+        "table": "member_consents"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure trigger \"trg_member_consents_append_only\" does not exist on \"member_consents\"",
+        "sql": "SELECT NOT EXISTS (SELECT 1 FROM \"pg_trigger\" AS t WHERE t.\"tgrelid\" = to_regclass($1) AND t.\"tgname\" = $2 AND NOT t.\"tgisinternal\") AS \"result\"",
+        "params": [
+          "\"public\".\"member_consents\"",
+          "trg_member_consents_append_only"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "trigger \"trg_member_consents_append_only\" on \"member_consents\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create trigger \"trg_member_consents_append_only\" on \"public\".\"member_consents\"",
+        "sql": "CREATE TRIGGER \"trg_member_consents_append_only\"\nBEFORE UPDATE OR DELETE ON \"public\".\"member_consents\"\nFOR EACH ROW\nEXECUTE FUNCTION \"public\".\"prevent_member_consents_mutation\"()",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify trigger \"trg_member_consents_append_only\" exists on \"member_consents\"",
+        "sql": "SELECT EXISTS (SELECT 1 FROM \"pg_trigger\" AS t WHERE t.\"tgrelid\" = to_regclass($1) AND t.\"tgname\" = $2 AND NOT t.\"tgisinternal\") AS \"result\"",
+        "params": [
+          "\"public\".\"member_consents\"",
+          "trg_member_consents_append_only"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "trigger \"trg_member_consents_append_only\" on \"member_consents\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "rawSql.trigger.member_consents.trg_member_consents_prevent_truncate",
+    "label": "Create trigger \"trg_member_consents_prevent_truncate\" on \"member_consents\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "dependency",
+        "name": "trg_member_consents_prevent_truncate",
+        "table": "member_consents"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure trigger \"trg_member_consents_prevent_truncate\" does not exist on \"member_consents\"",
+        "sql": "SELECT NOT EXISTS (SELECT 1 FROM \"pg_trigger\" AS t WHERE t.\"tgrelid\" = to_regclass($1) AND t.\"tgname\" = $2 AND NOT t.\"tgisinternal\") AS \"result\"",
+        "params": [
+          "\"public\".\"member_consents\"",
+          "trg_member_consents_prevent_truncate"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "trigger \"trg_member_consents_prevent_truncate\" on \"member_consents\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create statement-level BEFORE TRUNCATE trigger \"trg_member_consents_prevent_truncate\" on \"public\".\"member_consents\"",
+        "sql": "CREATE TRIGGER \"trg_member_consents_prevent_truncate\"\nBEFORE TRUNCATE ON \"public\".\"member_consents\"\nFOR EACH STATEMENT\nEXECUTE FUNCTION \"public\".\"prevent_member_consents_mutation\"()",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify trigger \"trg_member_consents_prevent_truncate\" exists on \"member_consents\"",
+        "sql": "SELECT EXISTS (SELECT 1 FROM \"pg_trigger\" AS t WHERE t.\"tgrelid\" = to_regclass($1) AND t.\"tgname\" = $2 AND NOT t.\"tgisinternal\") AS \"result\"",
+        "params": [
+          "\"public\".\"member_consents\"",
+          "trg_member_consents_prevent_truncate"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "trigger \"trg_member_consents_prevent_truncate\" on \"member_consents\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "rawSql.privileges.member_consents.revoke_public_mutations",
+    "label": "Revoke PUBLIC UPDATE, DELETE, and TRUNCATE privileges on \"member_consents\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "member_consents"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"member_consents\" exists before revoking PUBLIC mutation privileges",
+        "sql": "SELECT EXISTS (SELECT 1 FROM \"pg_class\" AS c INNER JOIN \"pg_namespace\" AS n ON n.\"oid\" = c.\"relnamespace\" WHERE n.\"nspname\" = $1 AND c.\"relname\" = $2) AS \"result\"",
+        "params": [
+          "public",
+          "member_consents"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"member_consents\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "revoke UPDATE, DELETE, and TRUNCATE on \"public\".\"member_consents\" from PUBLIC",
+        "sql": "REVOKE UPDATE, DELETE, TRUNCATE ON TABLE \"public\".\"member_consents\" FROM PUBLIC",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify PUBLIC has no UPDATE, DELETE, or TRUNCATE privilege on \"member_consents\"",
+        "sql": "SELECT (NOT has_table_privilege('public', $1, 'UPDATE') AND NOT has_table_privilege('public', $1, 'DELETE') AND NOT has_table_privilege('public', $1, 'TRUNCATE')) AS \"result\"",
+        "params": [
+          "\"public\".\"member_consents\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "revoked PUBLIC UPDATE/DELETE/TRUNCATE on \"member_consents\""
+        }
+      }
+    ]
+  }
+]
