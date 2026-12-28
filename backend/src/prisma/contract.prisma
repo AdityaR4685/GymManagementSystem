@@ -28,6 +28,8 @@ model User {
   recordedHealthRecords    MemberHealthRecord[]
   recordedConsents         MemberConsent[]
 
+  createdExercises Exercise[] @relation("ExerciseCreatedBy")
+
   @@check(expression: sql`role IN ('OWNER', 'TRAINER')`, name: "chk_users_role")
   @@map("users")
 }
@@ -247,4 +249,38 @@ model MemberConsent {
   @@check(expression: sql`(is_granted = TRUE AND granted_at IS NOT NULL AND revoked_at IS NULL) OR (is_granted = FALSE AND revoked_at IS NOT NULL)`, name: "chk_member_consents_timestamps")
   @@index([memberId, consentType, sort(createdAt, Desc), sort(id, Desc)], map: "member_consents_latest_lookup_idx")
   @@map("member_consents")
+}
+
+model ExerciseCategory {
+  id        Uuid              @id @default(sql`gen_random_uuid()`)
+  name      Varchar(60)       @unique
+  slug      Varchar(60)       @unique
+  sortOrder Int               @default(0) @map("sort_order")
+  isActive  Boolean           @default(true) @map("is_active")
+  createdAt TimestamptzJsDate @default(now()) @onCreate(now()) @map("created_at")
+
+  exercises Exercise[]
+
+  @@map("exercise_categories")
+}
+
+model Exercise {
+  id              Uuid               @id @default(sql`gen_random_uuid()`)
+  categoryId      Uuid               @map("category_id")
+  name            Varchar(120)       @unique
+  targetMuscle    Varchar(100)       @map("target_muscle")
+  difficultyLevel Varchar(20)        @default("BEGINNER") @map("difficulty_level")
+  instructions    Text
+  safetyGuidance  Text?              @map("safety_guidance")
+  defaultMetValue NumericString(4, 2)? @map("default_met_value")
+  isActive        Boolean            @default(true) @map("is_active")
+  createdByUserId Uuid               @map("created_by_user_id")
+  createdAt       TimestamptzJsDate  @default(now()) @onCreate(now()) @map("created_at")
+  updatedAt       TimestamptzJsDate  @default(now()) @onCreate(now()) @onUpdate(now()) @map("updated_at")
+
+  category      ExerciseCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  createdByUser User             @relation("ExerciseCreatedBy", fields: [createdByUserId], references: [id], onDelete: Restrict)
+
+  @@check(expression: sql`difficulty_level IN ('BEGINNER', 'INTERMEDIATE', 'ADVANCED')`, name: "chk_exercises_difficulty_level")
+  @@map("exercises")
 }
