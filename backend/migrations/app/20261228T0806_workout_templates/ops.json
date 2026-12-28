@@ -1,0 +1,601 @@
+[
+  {
+    "id": "table.workout_template_days",
+    "label": "Create table \"workout_template_days\"",
+    "summary": "Creates table \"workout_template_days\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "workout_template_days"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"workout_template_days\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"workout_template_days\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"workout_template_days\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"workout_template_days\"",
+        "sql": "CREATE TABLE \"public\".\"workout_template_days\" (\n  \"day_number\" int2 NOT NULL,\n  \"day_title\" character varying(100) NOT NULL,\n  \"id\" uuid DEFAULT (gen_random_uuid()) NOT NULL,\n  \"is_rest_day\" bool DEFAULT false NOT NULL,\n  \"notes\" text,\n  \"workout_template_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"chk_workout_template_days_number_a83b5e4c\" CHECK (day_number > 0)\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"workout_template_days\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"workout_template_days\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"workout_template_days\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.workout_template_exercises",
+    "label": "Create table \"workout_template_exercises\"",
+    "summary": "Creates table \"workout_template_exercises\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "workout_template_exercises"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"workout_template_exercises\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"workout_template_exercises\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"workout_template_exercises\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"workout_template_exercises\"",
+        "sql": "CREATE TABLE \"public\".\"workout_template_exercises\" (\n  \"custom_notes\" text,\n  \"duration_seconds\" int4,\n  \"exercise_id\" uuid NOT NULL,\n  \"id\" uuid DEFAULT (gen_random_uuid()) NOT NULL,\n  \"recommended_weight_kg\" numeric(6,2),\n  \"rest_seconds\" int4 DEFAULT 60 NOT NULL,\n  \"sets\" int2 NOT NULL,\n  \"sort_order\" int2 DEFAULT 1 NOT NULL,\n  \"target_reps\" character varying(30),\n  \"workout_template_day_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"chk_workout_template_exercises_duration_e3f8f01a\" CHECK (duration_seconds IS NULL OR duration_seconds > 0),\n  CONSTRAINT \"chk_workout_template_exercises_values_858b05e7\" CHECK (sort_order > 0 AND sets > 0 AND rest_seconds >= 0),\n  CONSTRAINT \"chk_workout_template_exercises_weight_38951f69\" CHECK (recommended_weight_kg IS NULL OR recommended_weight_kg > 0)\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"workout_template_exercises\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"workout_template_exercises\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"workout_template_exercises\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.workout_templates",
+    "label": "Create table \"workout_templates\"",
+    "summary": "Creates table \"workout_templates\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "workout_templates"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"workout_templates\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"workout_templates\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"workout_templates\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"workout_templates\"",
+        "sql": "CREATE TABLE \"public\".\"workout_templates\" (\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"created_by_user_id\" uuid NOT NULL,\n  \"description\" text,\n  \"fitness_goal\" character varying(20),\n  \"fitness_level\" character varying(20) DEFAULT 'BEGINNER' NOT NULL,\n  \"id\" uuid DEFAULT (gen_random_uuid()) NOT NULL,\n  \"is_active\" bool DEFAULT true NOT NULL,\n  \"name\" character varying(150) NOT NULL,\n  \"template_type\" character varying(25) DEFAULT 'REGULAR_GOAL' NOT NULL,\n  \"total_days\" int2 NOT NULL,\n  \"updated_at\" timestamptz DEFAULT (now()) NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"chk_workout_templates_beginner_15_day_096a4de1\" CHECK (template_type <> 'BEGINNER_15_DAY' OR (total_days = 15 AND fitness_level = 'BEGINNER')),\n  CONSTRAINT \"chk_workout_templates_goal_48343774\" CHECK ((template_type = 'REGULAR_GOAL' AND fitness_goal IS NOT NULL AND fitness_goal IN ('MUSCLE_GAIN', 'FAT_LOSS', 'WEIGHT_GAIN')) OR (template_type = 'BEGINNER_15_DAY' AND (fitness_goal IS NULL OR fitness_goal IN ('MUSCLE_GAIN', 'FAT_LOSS', 'WEIGHT_GAIN')))),\n  CONSTRAINT \"chk_workout_templates_level_ea2b848c\" CHECK (fitness_level IN ('BEGINNER', 'INTERMEDIATE', 'ADVANCED')),\n  CONSTRAINT \"chk_workout_templates_total_days_93863096\" CHECK (total_days > 0),\n  CONSTRAINT \"chk_workout_templates_type_270f98b6\" CHECK (template_type IN ('REGULAR_GOAL', 'BEGINNER_15_DAY'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"workout_templates\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"workout_templates\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"workout_templates\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "unique.workout_template_days.workout_template_days_template_day_key",
+    "label": "Add unique constraint on \"workout_template_days\" (workout_template_id, day_number)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "workout_template_days_template_day_key",
+        "table": "workout_template_days"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"workout_template_days_template_day_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "workout_template_days_template_day_key",
+          "public",
+          "\"public\".\"workout_template_days\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"workout_template_days_template_day_key\" on \"workout_template_days\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"workout_template_days_template_day_key\"",
+        "sql": "ALTER TABLE \"public\".\"workout_template_days\" ADD CONSTRAINT \"workout_template_days_template_day_key\" UNIQUE (\"workout_template_id\", \"day_number\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"workout_template_days_template_day_key\" exists on (workout_template_id, day_number)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "workout_template_days_template_day_key",
+          "public",
+          "\"public\".\"workout_template_days\"",
+          "u",
+          "[\"workout_template_id\",\"day_number\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.workout_template_days.workout_template_days_workout_template_id_idx_df55621a",
+    "label": "Create index \"workout_template_days_workout_template_id_idx_df55621a\" on \"workout_template_days\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "workout_template_days_workout_template_id_idx_df55621a",
+        "table": "workout_template_days"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"workout_template_days_workout_template_id_idx_df55621a\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"workout_template_days_workout_template_id_idx_df55621a\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"workout_template_days_workout_template_id_idx_df55621a\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"workout_template_days_workout_template_id_idx_df55621a\"",
+        "sql": "CREATE INDEX \"workout_template_days_workout_template_id_idx_df55621a\" ON \"public\".\"workout_template_days\" (\"workout_template_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"workout_template_days_workout_template_id_idx_df55621a\" exists on \"workout_template_days\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"workout_template_days_workout_template_id_idx_df55621a\"",
+          "i",
+          "I",
+          "\"public\".\"workout_template_days\"",
+          "btree",
+          "[\"workout_template_id\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.workout_template_exercises.workout_template_exercises_exercise_id_idx_b01d81a7",
+    "label": "Create index \"workout_template_exercises_exercise_id_idx_b01d81a7\" on \"workout_template_exercises\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "workout_template_exercises_exercise_id_idx_b01d81a7",
+        "table": "workout_template_exercises"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"workout_template_exercises_exercise_id_idx_b01d81a7\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"workout_template_exercises_exercise_id_idx_b01d81a7\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"workout_template_exercises_exercise_id_idx_b01d81a7\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"workout_template_exercises_exercise_id_idx_b01d81a7\"",
+        "sql": "CREATE INDEX \"workout_template_exercises_exercise_id_idx_b01d81a7\" ON \"public\".\"workout_template_exercises\" (\"exercise_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"workout_template_exercises_exercise_id_idx_b01d81a7\" exists on \"workout_template_exercises\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"workout_template_exercises_exercise_id_idx_b01d81a7\"",
+          "i",
+          "I",
+          "\"public\".\"workout_template_exercises\"",
+          "btree",
+          "[\"exercise_id\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.workout_template_exercises.workout_template_exercises_workout_template_day_id_idx_55d7b995",
+    "label": "Create index \"workout_template_exercises_workout_template_day_id_idx_55d7b995\" on \"workout_template_exercises\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "workout_template_exercises_workout_template_day_id_idx_55d7b995",
+        "table": "workout_template_exercises"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"workout_template_exercises_workout_template_day_id_idx_55d7b995\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"workout_template_exercises_workout_template_day_id_idx_55d7b995\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"workout_template_exercises_workout_template_day_id_idx_55d7b995\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"workout_template_exercises_workout_template_day_id_idx_55d7b995\"",
+        "sql": "CREATE INDEX \"workout_template_exercises_workout_template_day_id_idx_55d7b995\" ON \"public\".\"workout_template_exercises\" (\"workout_template_day_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"workout_template_exercises_workout_template_day_id_idx_55d7b995\" exists on \"workout_template_exercises\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"workout_template_exercises_workout_template_day_id_idx_55d7b995\"",
+          "i",
+          "I",
+          "\"public\".\"workout_template_exercises\"",
+          "btree",
+          "[\"workout_template_day_id\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.workout_templates.workout_templates_created_by_user_id_idx_764eade2",
+    "label": "Create index \"workout_templates_created_by_user_id_idx_764eade2\" on \"workout_templates\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "workout_templates_created_by_user_id_idx_764eade2",
+        "table": "workout_templates"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"workout_templates_created_by_user_id_idx_764eade2\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"workout_templates_created_by_user_id_idx_764eade2\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"workout_templates_created_by_user_id_idx_764eade2\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"workout_templates_created_by_user_id_idx_764eade2\"",
+        "sql": "CREATE INDEX \"workout_templates_created_by_user_id_idx_764eade2\" ON \"public\".\"workout_templates\" (\"created_by_user_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"workout_templates_created_by_user_id_idx_764eade2\" exists on \"workout_templates\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"workout_templates_created_by_user_id_idx_764eade2\"",
+          "i",
+          "I",
+          "\"public\".\"workout_templates\"",
+          "btree",
+          "[\"created_by_user_id\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.workout_template_days.workout_template_days_workout_template_id_fkey",
+    "label": "Add foreign key \"workout_template_days_workout_template_id_fkey\" on \"workout_template_days\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "workout_template_days_workout_template_id_fkey",
+        "table": "workout_template_days"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"workout_template_days_workout_template_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "workout_template_days_workout_template_id_fkey",
+          "public",
+          "\"public\".\"workout_template_days\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"workout_template_days_workout_template_id_fkey\" on \"workout_template_days\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"workout_template_days_workout_template_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"workout_template_days\"\nADD CONSTRAINT \"workout_template_days_workout_template_id_fkey\"\nFOREIGN KEY (\"workout_template_id\")\nREFERENCES \"public\".\"workout_templates\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"workout_template_days_workout_template_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "workout_template_days_workout_template_id_fkey",
+          "public",
+          "\"public\".\"workout_template_days\"",
+          "f",
+          "[\"workout_template_id\"]",
+          "\"public\".\"workout_templates\"",
+          "[\"id\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.workout_template_exercises.workout_template_exercises_exercise_id_fkey",
+    "label": "Add foreign key \"workout_template_exercises_exercise_id_fkey\" on \"workout_template_exercises\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "workout_template_exercises_exercise_id_fkey",
+        "table": "workout_template_exercises"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"workout_template_exercises_exercise_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "workout_template_exercises_exercise_id_fkey",
+          "public",
+          "\"public\".\"workout_template_exercises\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"workout_template_exercises_exercise_id_fkey\" on \"workout_template_exercises\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"workout_template_exercises_exercise_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"workout_template_exercises\"\nADD CONSTRAINT \"workout_template_exercises_exercise_id_fkey\"\nFOREIGN KEY (\"exercise_id\")\nREFERENCES \"public\".\"exercises\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"workout_template_exercises_exercise_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "workout_template_exercises_exercise_id_fkey",
+          "public",
+          "\"public\".\"workout_template_exercises\"",
+          "f",
+          "[\"exercise_id\"]",
+          "\"public\".\"exercises\"",
+          "[\"id\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.workout_template_exercises.workout_template_exercises_workout_template_day_id_fkey",
+    "label": "Add foreign key \"workout_template_exercises_workout_template_day_id_fkey\" on \"workout_template_exercises\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "workout_template_exercises_workout_template_day_id_fkey",
+        "table": "workout_template_exercises"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"workout_template_exercises_workout_template_day_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "workout_template_exercises_workout_template_day_id_fkey",
+          "public",
+          "\"public\".\"workout_template_exercises\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"workout_template_exercises_workout_template_day_id_fkey\" on \"workout_template_exercises\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"workout_template_exercises_workout_template_day_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"workout_template_exercises\"\nADD CONSTRAINT \"workout_template_exercises_workout_template_day_id_fkey\"\nFOREIGN KEY (\"workout_template_day_id\")\nREFERENCES \"public\".\"workout_template_days\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"workout_template_exercises_workout_template_day_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "workout_template_exercises_workout_template_day_id_fkey",
+          "public",
+          "\"public\".\"workout_template_exercises\"",
+          "f",
+          "[\"workout_template_day_id\"]",
+          "\"public\".\"workout_template_days\"",
+          "[\"id\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.workout_templates.workout_templates_created_by_user_id_fkey",
+    "label": "Add foreign key \"workout_templates_created_by_user_id_fkey\" on \"workout_templates\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "workout_templates_created_by_user_id_fkey",
+        "table": "workout_templates"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"workout_templates_created_by_user_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "workout_templates_created_by_user_id_fkey",
+          "public",
+          "\"public\".\"workout_templates\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"workout_templates_created_by_user_id_fkey\" on \"workout_templates\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"workout_templates_created_by_user_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"workout_templates\"\nADD CONSTRAINT \"workout_templates_created_by_user_id_fkey\"\nFOREIGN KEY (\"created_by_user_id\")\nREFERENCES \"public\".\"users\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"workout_templates_created_by_user_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "workout_templates_created_by_user_id_fkey",
+          "public",
+          "\"public\".\"workout_templates\"",
+          "f",
+          "[\"created_by_user_id\"]",
+          "\"public\".\"users\"",
+          "[\"id\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  }
+]

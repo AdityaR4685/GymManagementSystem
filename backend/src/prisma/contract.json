@@ -47,6 +47,18 @@
     "users": {
       "model": "User",
       "namespace": "public"
+    },
+    "workout_template_days": {
+      "model": "WorkoutTemplateDay",
+      "namespace": "public"
+    },
+    "workout_template_exercises": {
+      "model": "WorkoutTemplateExercise",
+      "namespace": "public"
+    },
+    "workout_templates": {
+      "model": "WorkoutTemplate",
+      "namespace": "public"
     }
   },
   "domain": {
@@ -183,6 +195,21 @@
                 },
                 "to": {
                   "model": "User",
+                  "namespace": "public"
+                }
+              },
+              "workoutTemplateExercises": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "exerciseId"
+                  ]
+                },
+                "to": {
+                  "model": "WorkoutTemplateExercise",
                   "namespace": "public"
                 }
               }
@@ -1959,6 +1986,21 @@
                   "namespace": "public"
                 }
               },
+              "createdWorkoutTemplates": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "createdByUserId"
+                  ]
+                },
+                "to": {
+                  "model": "WorkoutTemplate",
+                  "namespace": "public"
+                }
+              },
               "recordedConsents": {
                 "cardinality": "1:N",
                 "on": {
@@ -2213,6 +2255,428 @@
               },
               "namespaceId": "public",
               "table": "user_sessions"
+            }
+          },
+          "WorkoutTemplate": {
+            "fields": {
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar"
+                }
+              },
+              "createdByUserId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "description": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "fitnessGoal": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 20
+                  }
+                }
+              },
+              "fitnessLevel": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 20
+                  }
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "isActive": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
+              "name": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 150
+                  }
+                }
+              },
+              "templateType": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 25
+                  }
+                }
+              },
+              "totalDays": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int2@1",
+                  "kind": "scalar"
+                }
+              },
+              "updatedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "createdByUser": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "createdByUserId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "User",
+                  "namespace": "public"
+                }
+              },
+              "days": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "workoutTemplateId"
+                  ]
+                },
+                "to": {
+                  "model": "WorkoutTemplateDay",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "createdAt": {
+                  "column": "created_at"
+                },
+                "createdByUserId": {
+                  "column": "created_by_user_id"
+                },
+                "description": {
+                  "column": "description"
+                },
+                "fitnessGoal": {
+                  "column": "fitness_goal"
+                },
+                "fitnessLevel": {
+                  "column": "fitness_level"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "isActive": {
+                  "column": "is_active"
+                },
+                "name": {
+                  "column": "name"
+                },
+                "templateType": {
+                  "column": "template_type"
+                },
+                "totalDays": {
+                  "column": "total_days"
+                },
+                "updatedAt": {
+                  "column": "updated_at"
+                }
+              },
+              "namespaceId": "public",
+              "table": "workout_templates"
+            }
+          },
+          "WorkoutTemplateDay": {
+            "fields": {
+              "dayNumber": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int2@1",
+                  "kind": "scalar"
+                }
+              },
+              "dayTitle": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 100
+                  }
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "isRestDay": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
+              "notes": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "workoutTemplateId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "exercises": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "workoutTemplateDayId"
+                  ]
+                },
+                "to": {
+                  "model": "WorkoutTemplateExercise",
+                  "namespace": "public"
+                }
+              },
+              "template": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "workoutTemplateId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "WorkoutTemplate",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "dayNumber": {
+                  "column": "day_number"
+                },
+                "dayTitle": {
+                  "column": "day_title"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "isRestDay": {
+                  "column": "is_rest_day"
+                },
+                "notes": {
+                  "column": "notes"
+                },
+                "workoutTemplateId": {
+                  "column": "workout_template_id"
+                }
+              },
+              "namespaceId": "public",
+              "table": "workout_template_days"
+            }
+          },
+          "WorkoutTemplateExercise": {
+            "fields": {
+              "customNotes": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "durationSeconds": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "exerciseId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "recommendedWeightKg": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 6,
+                    "scale": 2
+                  }
+                }
+              },
+              "restSeconds": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "sets": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int2@1",
+                  "kind": "scalar"
+                }
+              },
+              "sortOrder": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int2@1",
+                  "kind": "scalar"
+                }
+              },
+              "targetReps": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 30
+                  }
+                }
+              },
+              "workoutTemplateDayId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "day": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "workoutTemplateDayId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "WorkoutTemplateDay",
+                  "namespace": "public"
+                }
+              },
+              "exercise": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "exerciseId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Exercise",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "customNotes": {
+                  "column": "custom_notes"
+                },
+                "durationSeconds": {
+                  "column": "duration_seconds"
+                },
+                "exerciseId": {
+                  "column": "exercise_id"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "recommendedWeightKg": {
+                  "column": "recommended_weight_kg"
+                },
+                "restSeconds": {
+                  "column": "rest_seconds"
+                },
+                "sets": {
+                  "column": "sets"
+                },
+                "sortOrder": {
+                  "column": "sort_order"
+                },
+                "targetReps": {
+                  "column": "target_reps"
+                },
+                "workoutTemplateDayId": {
+                  "column": "workout_template_day_id"
+                }
+              },
+              "namespaceId": "public",
+              "table": "workout_template_exercises"
             }
           }
         }
@@ -4176,6 +4640,420 @@
                   ]
                 }
               ]
+            },
+            "workout_template_days": {
+              "checks": [
+                {
+                  "expression": "day_number > 0",
+                  "name": "chk_workout_template_days_number_a83b5e4c",
+                  "prefix": "chk_workout_template_days_number"
+                }
+              ],
+              "columns": {
+                "day_number": {
+                  "codecId": "pg/int2@1",
+                  "dataType": "pg/int2",
+                  "nullable": false
+                },
+                "day_title": {
+                  "codecId": "sql/varchar@1",
+                  "dataType": "pg/varchar",
+                  "nullable": false,
+                  "typeParams": {
+                    "length": 100
+                  }
+                },
+                "id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "default": {
+                    "expression": "gen_random_uuid()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "is_rest_day": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "default": {
+                    "kind": "literal",
+                    "value": false
+                  },
+                  "nullable": false
+                },
+                "notes": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "workout_template_id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "workout_template_days_workout_template_id_idx_df55621a"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "workout_template_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "workout_template_days"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "workout_templates"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "workout_template_id"
+                  ],
+                  "name": "workout_template_days_workout_template_id_idx_df55621a",
+                  "prefix": "workout_template_days_workout_template_id_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "workout_template_id",
+                    "day_number"
+                  ],
+                  "name": "workout_template_days_template_day_key"
+                }
+              ]
+            },
+            "workout_template_exercises": {
+              "checks": [
+                {
+                  "expression": "duration_seconds IS NULL OR duration_seconds > 0",
+                  "name": "chk_workout_template_exercises_duration_e3f8f01a",
+                  "prefix": "chk_workout_template_exercises_duration"
+                },
+                {
+                  "expression": "sort_order > 0 AND sets > 0 AND rest_seconds >= 0",
+                  "name": "chk_workout_template_exercises_values_858b05e7",
+                  "prefix": "chk_workout_template_exercises_values"
+                },
+                {
+                  "expression": "recommended_weight_kg IS NULL OR recommended_weight_kg > 0",
+                  "name": "chk_workout_template_exercises_weight_38951f69",
+                  "prefix": "chk_workout_template_exercises_weight"
+                }
+              ],
+              "columns": {
+                "custom_notes": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "duration_seconds": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": true
+                },
+                "exercise_id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "default": {
+                    "expression": "gen_random_uuid()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "recommended_weight_kg": {
+                  "codecId": "pg/numeric@1",
+                  "dataType": "pg/numeric",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 6,
+                    "scale": 2
+                  }
+                },
+                "rest_seconds": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "kind": "literal",
+                    "value": 60
+                  },
+                  "nullable": false
+                },
+                "sets": {
+                  "codecId": "pg/int2@1",
+                  "dataType": "pg/int2",
+                  "nullable": false
+                },
+                "sort_order": {
+                  "codecId": "pg/int2@1",
+                  "dataType": "pg/int2",
+                  "default": {
+                    "kind": "literal",
+                    "value": 1
+                  },
+                  "nullable": false
+                },
+                "target_reps": {
+                  "codecId": "sql/varchar@1",
+                  "dataType": "pg/varchar",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 30
+                  }
+                },
+                "workout_template_day_id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "workout_template_exercises_exercise_id_idx_b01d81a7"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "exercise_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "workout_template_exercises"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "exercises"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "workout_template_exercises_workout_template_day_id_idx_55d7b995"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "workout_template_day_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "workout_template_exercises"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "workout_template_days"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "exercise_id"
+                  ],
+                  "name": "workout_template_exercises_exercise_id_idx_b01d81a7",
+                  "prefix": "workout_template_exercises_exercise_id_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "workout_template_day_id"
+                  ],
+                  "name": "workout_template_exercises_workout_template_day_id_idx_55d7b995",
+                  "prefix": "workout_template_exercises_workout_template_day_id_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
+            },
+            "workout_templates": {
+              "checks": [
+                {
+                  "expression": "template_type <> 'BEGINNER_15_DAY' OR (total_days = 15 AND fitness_level = 'BEGINNER')",
+                  "name": "chk_workout_templates_beginner_15_day_096a4de1",
+                  "prefix": "chk_workout_templates_beginner_15_day"
+                },
+                {
+                  "expression": "(template_type = 'REGULAR_GOAL' AND fitness_goal IS NOT NULL AND fitness_goal IN ('MUSCLE_GAIN', 'FAT_LOSS', 'WEIGHT_GAIN')) OR (template_type = 'BEGINNER_15_DAY' AND (fitness_goal IS NULL OR fitness_goal IN ('MUSCLE_GAIN', 'FAT_LOSS', 'WEIGHT_GAIN')))",
+                  "name": "chk_workout_templates_goal_48343774",
+                  "prefix": "chk_workout_templates_goal"
+                },
+                {
+                  "expression": "fitness_level IN ('BEGINNER', 'INTERMEDIATE', 'ADVANCED')",
+                  "name": "chk_workout_templates_level_ea2b848c",
+                  "prefix": "chk_workout_templates_level"
+                },
+                {
+                  "expression": "total_days > 0",
+                  "name": "chk_workout_templates_total_days_93863096",
+                  "prefix": "chk_workout_templates_total_days"
+                },
+                {
+                  "expression": "template_type IN ('REGULAR_GOAL', 'BEGINNER_15_DAY')",
+                  "name": "chk_workout_templates_type_270f98b6",
+                  "prefix": "chk_workout_templates_type"
+                }
+              ],
+              "columns": {
+                "created_at": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "created_by_user_id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "description": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "fitness_goal": {
+                  "codecId": "sql/varchar@1",
+                  "dataType": "pg/varchar",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 20
+                  }
+                },
+                "fitness_level": {
+                  "codecId": "sql/varchar@1",
+                  "dataType": "pg/varchar",
+                  "default": {
+                    "kind": "literal",
+                    "value": "BEGINNER"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "length": 20
+                  }
+                },
+                "id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "default": {
+                    "expression": "gen_random_uuid()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "is_active": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "default": {
+                    "kind": "literal",
+                    "value": true
+                  },
+                  "nullable": false
+                },
+                "name": {
+                  "codecId": "sql/varchar@1",
+                  "dataType": "pg/varchar",
+                  "nullable": false,
+                  "typeParams": {
+                    "length": 150
+                  }
+                },
+                "template_type": {
+                  "codecId": "sql/varchar@1",
+                  "dataType": "pg/varchar",
+                  "default": {
+                    "kind": "literal",
+                    "value": "REGULAR_GOAL"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "length": 25
+                  }
+                },
+                "total_days": {
+                  "codecId": "pg/int2@1",
+                  "dataType": "pg/int2",
+                  "nullable": false
+                },
+                "updated_at": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "workout_templates_created_by_user_id_idx_764eade2"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "created_by_user_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "workout_templates"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "users"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "created_by_user_id"
+                  ],
+                  "name": "workout_templates_created_by_user_id_idx_764eade2",
+                  "prefix": "workout_templates_created_by_user_id_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
             }
           }
         },
@@ -4183,10 +5061,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "0d7c274d013e85b8dc7b8a696556ca86332bfefcdef245a50236800aa7cb533b"
+    "storageHash": "f233554858ab3097ac58c27f9537b96dba58d7fa4e28ccc60863785c8843c01f"
   },
   "execution": {
-    "executionHash": "acdf1eb773ee2d3ad9aea45d88cc48e2d75325af341382debb51cb32efc7d8af",
+    "executionHash": "37e550442b08174095e2e94d7fcfeac478ed403c5fad2dd43e3febc034128656",
     "mutations": {
       "defaults": [
         {
@@ -4400,6 +5278,32 @@
           },
           "ref": {
             "entry": "users",
+            "field": "updated_at",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "workout_templates",
+            "field": "created_at",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator"
+          },
+          "onUpdate": {
+            "id": "timestampNow",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "workout_templates",
             "field": "updated_at",
             "namespace": "public"
           }

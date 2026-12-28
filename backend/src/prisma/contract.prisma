@@ -29,6 +29,7 @@ model User {
   recordedConsents         MemberConsent[]
 
   createdExercises Exercise[] @relation("ExerciseCreatedBy")
+  createdWorkoutTemplates WorkoutTemplate[] @relation("WorkoutTemplateCreatedBy")
 
   @@check(expression: sql`role IN ('OWNER', 'TRAINER')`, name: "chk_users_role")
   @@map("users")
@@ -280,7 +281,69 @@ model Exercise {
 
   category      ExerciseCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   createdByUser User             @relation("ExerciseCreatedBy", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  workoutTemplateExercises WorkoutTemplateExercise[]
 
   @@check(expression: sql`difficulty_level IN ('BEGINNER', 'INTERMEDIATE', 'ADVANCED')`, name: "chk_exercises_difficulty_level")
   @@map("exercises")
+}
+
+model WorkoutTemplate {
+  id              Uuid              @id @default(sql`gen_random_uuid()`)
+  name            Varchar(150)
+  templateType    Varchar(25)       @default("REGULAR_GOAL") @map("template_type")
+  fitnessGoal     Varchar(20)?      @map("fitness_goal")
+  fitnessLevel    Varchar(20)       @default("BEGINNER") @map("fitness_level")
+  totalDays       Int2              @map("total_days")
+  description     Text?
+  isActive        Boolean           @default(true) @map("is_active")
+  createdByUserId Uuid              @map("created_by_user_id")
+  createdAt       TimestamptzJsDate @default(now()) @onCreate(now()) @map("created_at")
+  updatedAt       TimestamptzJsDate @default(now()) @onCreate(now()) @onUpdate(now()) @map("updated_at")
+
+  createdByUser User                @relation("WorkoutTemplateCreatedBy", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  days          WorkoutTemplateDay[]
+
+  @@check(expression: sql`template_type IN ('REGULAR_GOAL', 'BEGINNER_15_DAY')`, name: "chk_workout_templates_type")
+  @@check(expression: sql`(template_type = 'REGULAR_GOAL' AND fitness_goal IS NOT NULL AND fitness_goal IN ('MUSCLE_GAIN', 'FAT_LOSS', 'WEIGHT_GAIN')) OR (template_type = 'BEGINNER_15_DAY' AND (fitness_goal IS NULL OR fitness_goal IN ('MUSCLE_GAIN', 'FAT_LOSS', 'WEIGHT_GAIN')))`, name: "chk_workout_templates_goal")
+  @@check(expression: sql`fitness_level IN ('BEGINNER', 'INTERMEDIATE', 'ADVANCED')`, name: "chk_workout_templates_level")
+  @@check(expression: sql`total_days > 0`, name: "chk_workout_templates_total_days")
+  @@check(expression: sql`template_type <> 'BEGINNER_15_DAY' OR (total_days = 15 AND fitness_level = 'BEGINNER')`, name: "chk_workout_templates_beginner_15_day")
+  @@map("workout_templates")
+}
+
+model WorkoutTemplateDay {
+  id               Uuid              @id @default(sql`gen_random_uuid()`)
+  workoutTemplateId Uuid             @map("workout_template_id")
+  dayNumber        Int2              @map("day_number")
+  dayTitle         Varchar(100)      @map("day_title")
+  isRestDay        Boolean           @default(false) @map("is_rest_day")
+  notes            Text?
+
+  template WorkoutTemplate         @relation(fields: [workoutTemplateId], references: [id], onDelete: Restrict)
+  exercises WorkoutTemplateExercise[]
+
+  @@unique([workoutTemplateId, dayNumber], map: "workout_template_days_template_day_key")
+  @@check(expression: sql`day_number > 0`, name: "chk_workout_template_days_number")
+  @@map("workout_template_days")
+}
+
+model WorkoutTemplateExercise {
+  id                  Uuid              @id @default(sql`gen_random_uuid()`)
+  workoutTemplateDayId Uuid             @map("workout_template_day_id")
+  exerciseId          Uuid              @map("exercise_id")
+  sortOrder           Int2              @default(1) @map("sort_order")
+  sets                Int2
+  targetReps          Varchar(30)?      @map("target_reps")
+  recommendedWeightKg NumericString(6, 2)? @map("recommended_weight_kg")
+  durationSeconds     Int4?             @map("duration_seconds")
+  restSeconds         Int4              @default(60) @map("rest_seconds")
+  customNotes         Text?             @map("custom_notes")
+
+  day      WorkoutTemplateDay @relation(fields: [workoutTemplateDayId], references: [id], onDelete: Restrict)
+  exercise Exercise          @relation(fields: [exerciseId], references: [id], onDelete: Restrict)
+
+  @@check(expression: sql`sort_order > 0 AND sets > 0 AND rest_seconds >= 0`, name: "chk_workout_template_exercises_values")
+  @@check(expression: sql`duration_seconds IS NULL OR duration_seconds > 0`, name: "chk_workout_template_exercises_duration")
+  @@check(expression: sql`recommended_weight_kg IS NULL OR recommended_weight_kg > 0`, name: "chk_workout_template_exercises_weight")
+  @@map("workout_template_exercises")
 }
