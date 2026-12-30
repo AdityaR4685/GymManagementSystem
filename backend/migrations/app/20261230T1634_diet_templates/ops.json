@@ -1,0 +1,302 @@
+[
+  {
+    "id": "table.diet_template_meals",
+    "label": "Create table \"diet_template_meals\"",
+    "summary": "Creates table \"diet_template_meals\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "diet_template_meals"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"diet_template_meals\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"diet_template_meals\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"diet_template_meals\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"diet_template_meals\"",
+        "sql": "CREATE TABLE \"public\".\"diet_template_meals\" (\n  \"diet_template_id\" uuid NOT NULL,\n  \"food_items\" text NOT NULL,\n  \"id\" uuid DEFAULT (gen_random_uuid()) NOT NULL,\n  \"is_optional\" bool DEFAULT false NOT NULL,\n  \"meal_slot\" character varying(25) NOT NULL,\n  \"notes\" text,\n  \"nutrition_info\" jsonb,\n  \"sort_order\" int2 DEFAULT 1 NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"chk_diet_template_meals_meal_slot_bb36a909\" CHECK (meal_slot IN ('BREAKFAST', 'LUNCH', 'EVENING_SNACKS', 'DINNER', 'PRE_WORKOUT', 'POST_WORKOUT'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"diet_template_meals\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"diet_template_meals\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"diet_template_meals\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.diet_templates",
+    "label": "Create table \"diet_templates\"",
+    "summary": "Creates table \"diet_templates\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "diet_templates"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"diet_templates\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"diet_templates\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"diet_templates\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"diet_templates\"",
+        "sql": "CREATE TABLE \"public\".\"diet_templates\" (\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"created_by_user_id\" uuid NOT NULL,\n  \"description\" text,\n  \"fitness_goal\" character varying(20) NOT NULL,\n  \"food_preference\" character varying(20) NOT NULL,\n  \"id\" uuid DEFAULT (gen_random_uuid()) NOT NULL,\n  \"is_active\" bool DEFAULT true NOT NULL,\n  \"name\" character varying(150) NOT NULL,\n  \"updated_at\" timestamptz DEFAULT (now()) NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"chk_diet_templates_fitness_goal_116a0db1\" CHECK (fitness_goal IN ('MUSCLE_GAIN', 'FAT_LOSS', 'WEIGHT_GAIN')),\n  CONSTRAINT \"chk_diet_templates_food_preference_b338c7db\" CHECK (food_preference IN ('VEG', 'NON_VEG'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"diet_templates\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"diet_templates\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"diet_templates\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "index.diet_template_meals.diet_template_meals_diet_template_id_idx_36a537d7",
+    "label": "Create index \"diet_template_meals_diet_template_id_idx_36a537d7\" on \"diet_template_meals\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "diet_template_meals_diet_template_id_idx_36a537d7",
+        "table": "diet_template_meals"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"diet_template_meals_diet_template_id_idx_36a537d7\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"diet_template_meals_diet_template_id_idx_36a537d7\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"diet_template_meals_diet_template_id_idx_36a537d7\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"diet_template_meals_diet_template_id_idx_36a537d7\"",
+        "sql": "CREATE INDEX \"diet_template_meals_diet_template_id_idx_36a537d7\" ON \"public\".\"diet_template_meals\" (\"diet_template_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"diet_template_meals_diet_template_id_idx_36a537d7\" exists on \"diet_template_meals\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"diet_template_meals_diet_template_id_idx_36a537d7\"",
+          "i",
+          "I",
+          "\"public\".\"diet_template_meals\"",
+          "btree",
+          "[\"diet_template_id\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.diet_templates.diet_templates_created_by_user_id_idx_764eade2",
+    "label": "Create index \"diet_templates_created_by_user_id_idx_764eade2\" on \"diet_templates\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "diet_templates_created_by_user_id_idx_764eade2",
+        "table": "diet_templates"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"diet_templates_created_by_user_id_idx_764eade2\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"diet_templates_created_by_user_id_idx_764eade2\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"diet_templates_created_by_user_id_idx_764eade2\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"diet_templates_created_by_user_id_idx_764eade2\"",
+        "sql": "CREATE INDEX \"diet_templates_created_by_user_id_idx_764eade2\" ON \"public\".\"diet_templates\" (\"created_by_user_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"diet_templates_created_by_user_id_idx_764eade2\" exists on \"diet_templates\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"diet_templates_created_by_user_id_idx_764eade2\"",
+          "i",
+          "I",
+          "\"public\".\"diet_templates\"",
+          "btree",
+          "[\"created_by_user_id\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.diet_template_meals.diet_template_meals_diet_template_id_fkey",
+    "label": "Add foreign key \"diet_template_meals_diet_template_id_fkey\" on \"diet_template_meals\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "diet_template_meals_diet_template_id_fkey",
+        "table": "diet_template_meals"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"diet_template_meals_diet_template_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "diet_template_meals_diet_template_id_fkey",
+          "public",
+          "\"public\".\"diet_template_meals\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"diet_template_meals_diet_template_id_fkey\" on \"diet_template_meals\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"diet_template_meals_diet_template_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"diet_template_meals\"\nADD CONSTRAINT \"diet_template_meals_diet_template_id_fkey\"\nFOREIGN KEY (\"diet_template_id\")\nREFERENCES \"public\".\"diet_templates\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"diet_template_meals_diet_template_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "diet_template_meals_diet_template_id_fkey",
+          "public",
+          "\"public\".\"diet_template_meals\"",
+          "f",
+          "[\"diet_template_id\"]",
+          "\"public\".\"diet_templates\"",
+          "[\"id\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.diet_templates.diet_templates_created_by_user_id_fkey",
+    "label": "Add foreign key \"diet_templates_created_by_user_id_fkey\" on \"diet_templates\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "diet_templates_created_by_user_id_fkey",
+        "table": "diet_templates"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"diet_templates_created_by_user_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "diet_templates_created_by_user_id_fkey",
+          "public",
+          "\"public\".\"diet_templates\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"diet_templates_created_by_user_id_fkey\" on \"diet_templates\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"diet_templates_created_by_user_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"diet_templates\"\nADD CONSTRAINT \"diet_templates_created_by_user_id_fkey\"\nFOREIGN KEY (\"created_by_user_id\")\nREFERENCES \"public\".\"users\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"diet_templates_created_by_user_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "diet_templates_created_by_user_id_fkey",
+          "public",
+          "\"public\".\"diet_templates\"",
+          "f",
+          "[\"created_by_user_id\"]",
+          "\"public\".\"users\"",
+          "[\"id\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  }
+]

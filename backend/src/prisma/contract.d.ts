@@ -18,9 +18,9 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'d65a07cf645a75e505827aa4c760eeed4f0ed89ee2cfb8442d7c03da01c752f8'>;
+  StorageHashBase<'b63818a5ab3f2ed553ad9737b224541217d88bf4cd83de1b0f8c142e23f57ca8'>;
 export type ExecutionHash =
-  ExecutionHashBase<'58ab374b62abea57512d221ebc4c22a50722dfd36063c52b4e8b7d13e3eed4a0'>;
+  ExecutionHashBase<'c607c31e270f6cfbe3e8b31717afffe906f6d155a4b924342056753d712d72ea'>;
 export type ProfileHash =
   ProfileHashBase<'920532fde7341fbe4f5288c999ab3fa01252b7c83634ff4234ad3e8c751e2cc7'>;
 
@@ -324,6 +324,32 @@ export type StorageColumnInputTypes = ColumnTypesFromStorage<
 >;
 
 export namespace Models {
+  export type public_DietTemplate = {
+    createdAt: FieldOutputTypes['public']['DietTemplate']['createdAt'];
+    createdByUserId: FieldOutputTypes['public']['DietTemplate']['createdByUserId'];
+    description: FieldOutputTypes['public']['DietTemplate']['description'];
+    fitnessGoal: FieldOutputTypes['public']['DietTemplate']['fitnessGoal'];
+    foodPreference: FieldOutputTypes['public']['DietTemplate']['foodPreference'];
+    id: FieldOutputTypes['public']['DietTemplate']['id'];
+    isActive: FieldOutputTypes['public']['DietTemplate']['isActive'];
+    name: FieldOutputTypes['public']['DietTemplate']['name'];
+    updatedAt: FieldOutputTypes['public']['DietTemplate']['updatedAt'];
+    createdByUser: public_User;
+    meals: public_DietTemplateMeal[];
+    readonly [RelationKeys]?: 'createdByUser' | 'meals';
+  };
+  export type public_DietTemplateMeal = {
+    dietTemplateId: FieldOutputTypes['public']['DietTemplateMeal']['dietTemplateId'];
+    foodItems: FieldOutputTypes['public']['DietTemplateMeal']['foodItems'];
+    id: FieldOutputTypes['public']['DietTemplateMeal']['id'];
+    isOptional: FieldOutputTypes['public']['DietTemplateMeal']['isOptional'];
+    mealSlot: FieldOutputTypes['public']['DietTemplateMeal']['mealSlot'];
+    notes: FieldOutputTypes['public']['DietTemplateMeal']['notes'];
+    nutritionInfo: FieldOutputTypes['public']['DietTemplateMeal']['nutritionInfo'];
+    sortOrder: FieldOutputTypes['public']['DietTemplateMeal']['sortOrder'];
+    dietTemplate: public_DietTemplate;
+    readonly [RelationKeys]?: 'dietTemplate';
+  };
   export type public_Exercise = {
     categoryId: FieldOutputTypes['public']['Exercise']['categoryId'];
     createdAt: FieldOutputTypes['public']['Exercise']['createdAt'];
@@ -566,6 +592,7 @@ export namespace Models {
     updatedAt: FieldOutputTypes['public']['User']['updatedAt'];
     assignedWorkoutAssignments: public_MemberWorkoutAssignment[];
     changedMemberGoals: public_MemberGoal[];
+    createdDietTemplates: public_DietTemplate[];
     createdExercises: public_Exercise[];
     createdMembers: public_Member[];
     createdWorkoutTemplates: public_WorkoutTemplate[];
@@ -578,6 +605,7 @@ export namespace Models {
     readonly [RelationKeys]?:
       | 'assignedWorkoutAssignments'
       | 'changedMemberGoals'
+      | 'createdDietTemplates'
       | 'createdExercises'
       | 'createdMembers'
       | 'createdWorkoutTemplates'
@@ -648,6 +676,8 @@ export namespace Models {
 
 export declare const models: {
   public: {
+    DietTemplate: Models.public_DietTemplate;
+    DietTemplateMeal: Models.public_DietTemplateMeal;
     Exercise: Models.public_Exercise;
     ExerciseCategory: Models.public_ExerciseCategory;
     GymSettings: Models.public_GymSettings;
@@ -686,6 +716,190 @@ type ContractBase = Omit<
         readonly kind: 'postgres-schema';
         readonly entries: {
           readonly table: {
+            readonly diet_template_meals: {
+              columns: {
+                readonly diet_template_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly food_items: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'gen_random_uuid()';
+                  };
+                  readonly many: false;
+                };
+                readonly is_optional: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', false>;
+                  };
+                  readonly many: false;
+                };
+                readonly meal_slot: {
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly length: 25 };
+                  readonly many: false;
+                };
+                readonly notes: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly nutrition_info: {
+                  readonly dataType: 'pg/jsonb';
+                  readonly codecId: 'pg/jsonb@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly sort_order: {
+                  readonly dataType: 'pg/int2';
+                  readonly codecId: 'pg/int2@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int2@1', 1>;
+                  };
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'diet_template_meals_diet_template_id_idx_36a537d7';
+                  readonly prefix: 'diet_template_meals_diet_template_id_idx';
+                  readonly columns: readonly ['diet_template_id'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'diet_template_meals';
+                    readonly columns: readonly ['diet_template_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'diet_templates';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly diet_templates: {
+              columns: {
+                readonly created_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly many: false;
+                };
+                readonly created_by_user_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly description: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly fitness_goal: {
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly length: 20 };
+                  readonly many: false;
+                };
+                readonly food_preference: {
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly length: 20 };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'gen_random_uuid()';
+                  };
+                  readonly many: false;
+                };
+                readonly is_active: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', true>;
+                  };
+                  readonly many: false;
+                };
+                readonly name: {
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly length: 150 };
+                  readonly many: false;
+                };
+                readonly updated_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'diet_templates_created_by_user_id_idx_764eade2';
+                  readonly prefix: 'diet_templates_created_by_user_id_idx';
+                  readonly columns: readonly ['created_by_user_id'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'diet_templates';
+                    readonly columns: readonly ['created_by_user_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'users';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
             readonly exercise_categories: {
               columns: {
                 readonly created_at: {
@@ -2925,6 +3139,14 @@ type ContractBase = Omit<
   readonly target: 'postgres';
   readonly targetFamily: 'sql';
   readonly roots: {
+    readonly diet_template_meals: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'DietTemplateMeal';
+    };
+    readonly diet_templates: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'DietTemplate';
+    };
     readonly exercise_categories: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'ExerciseCategory';
@@ -2986,6 +3208,169 @@ type ContractBase = Omit<
     readonly namespaces: {
       readonly public: {
         readonly models: {
+          readonly DietTemplate: {
+            readonly fields: {
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                };
+              };
+              readonly createdByUserId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly description: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly fitnessGoal: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 20 };
+                };
+              };
+              readonly foodPreference: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 20 };
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly isActive: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
+              readonly name: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 150 };
+                };
+              };
+              readonly updatedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                };
+              };
+            };
+            readonly relations: {
+              readonly createdByUser: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['createdByUserId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly meals: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'DietTemplateMeal';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['dietTemplateId'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'diet_templates';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly createdAt: { readonly column: 'created_at' };
+                readonly createdByUserId: { readonly column: 'created_by_user_id' };
+                readonly description: { readonly column: 'description' };
+                readonly fitnessGoal: { readonly column: 'fitness_goal' };
+                readonly foodPreference: { readonly column: 'food_preference' };
+                readonly id: { readonly column: 'id' };
+                readonly isActive: { readonly column: 'is_active' };
+                readonly name: { readonly column: 'name' };
+                readonly updatedAt: { readonly column: 'updated_at' };
+              };
+            };
+          };
+          readonly DietTemplateMeal: {
+            readonly fields: {
+              readonly dietTemplateId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly foodItems: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly isOptional: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
+              readonly mealSlot: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 25 };
+                };
+              };
+              readonly notes: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly nutritionInfo: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/jsonb@1' };
+              };
+              readonly sortOrder: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int2@1' };
+              };
+            };
+            readonly relations: {
+              readonly dietTemplate: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'DietTemplate';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['dietTemplateId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'diet_template_meals';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly dietTemplateId: { readonly column: 'diet_template_id' };
+                readonly foodItems: { readonly column: 'food_items' };
+                readonly id: { readonly column: 'id' };
+                readonly isOptional: { readonly column: 'is_optional' };
+                readonly mealSlot: { readonly column: 'meal_slot' };
+                readonly notes: { readonly column: 'notes' };
+                readonly nutritionInfo: { readonly column: 'nutrition_info' };
+                readonly sortOrder: { readonly column: 'sort_order' };
+              };
+            };
+          };
           readonly Exercise: {
             readonly fields: {
               readonly categoryId: {
@@ -4563,6 +4948,17 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['changedByUserId'];
                 };
               };
+              readonly createdDietTemplates: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'DietTemplate';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['createdByUserId'];
+                };
+              };
               readonly createdExercises: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -5085,6 +5481,23 @@ type ContractBase = Omit<
     readonly executionHash: ExecutionHash;
     readonly mutations: {
       readonly defaults: readonly [
+        {
+          readonly onCreate: { readonly id: 'timestampNow'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'diet_templates';
+            readonly field: 'created_at';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'timestampNow'; readonly kind: 'generator' };
+          readonly onUpdate: { readonly id: 'timestampNow'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'diet_templates';
+            readonly field: 'updated_at';
+            readonly namespace: 'public';
+          };
+        },
         {
           readonly onCreate: { readonly id: 'timestampNow'; readonly kind: 'generator' };
           readonly ref: {

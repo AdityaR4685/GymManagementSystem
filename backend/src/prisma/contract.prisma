@@ -30,6 +30,7 @@ model User {
 
   createdExercises           Exercise[]                @relation("ExerciseCreatedBy")
   createdWorkoutTemplates    WorkoutTemplate[]         @relation("WorkoutTemplateCreatedBy")
+  createdDietTemplates       DietTemplate[]            @relation("DietTemplateCreatedBy")
   assignedWorkoutAssignments MemberWorkoutAssignment[] @relation("WorkoutAssignmentAssignedBy")
 
   @@check(expression: sql`role IN ('OWNER', 'TRAINER')`, name: "chk_users_role")
@@ -422,4 +423,39 @@ model MemberWorkoutExercise {
   @@index([memberWorkoutDayId], map: "member_workout_exercises_day_id_idx")
   @@index([exerciseId], map: "member_workout_exercises_exercise_id_idx")
   @@map("member_workout_exercises")
+}
+
+model DietTemplate {
+  id              Uuid              @id @default(sql`gen_random_uuid()`)
+  name            Varchar(150)
+  fitnessGoal     Varchar(20)       @map("fitness_goal")
+  foodPreference  Varchar(20)       @map("food_preference")
+  description     Text?
+  isActive        Boolean           @default(true) @map("is_active")
+  createdByUserId Uuid              @map("created_by_user_id")
+  createdAt       TimestamptzJsDate @default(now()) @onCreate(now()) @map("created_at")
+  updatedAt       TimestamptzJsDate @default(now()) @onCreate(now()) @onUpdate(now()) @map("updated_at")
+
+  createdByUser User               @relation("DietTemplateCreatedBy", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  meals         DietTemplateMeal[]
+
+  @@check(expression: sql`fitness_goal IN ('MUSCLE_GAIN', 'FAT_LOSS', 'WEIGHT_GAIN')`, name: "chk_diet_templates_fitness_goal")
+  @@check(expression: sql`food_preference IN ('VEG', 'NON_VEG')`, name: "chk_diet_templates_food_preference")
+  @@map("diet_templates")
+}
+
+model DietTemplateMeal {
+  id             Uuid         @id @default(sql`gen_random_uuid()`)
+  dietTemplateId Uuid         @map("diet_template_id")
+  mealSlot       Varchar(25)  @map("meal_slot")
+  isOptional     Boolean      @default(false) @map("is_optional")
+  foodItems      Text         @map("food_items")
+  nutritionInfo  Jsonb?       @map("nutrition_info")
+  notes          Text?
+  sortOrder      Int2         @default(1) @map("sort_order")
+
+  dietTemplate DietTemplate @relation(fields: [dietTemplateId], references: [id], onDelete: Restrict)
+
+  @@check(expression: sql`meal_slot IN ('BREAKFAST', 'LUNCH', 'EVENING_SNACKS', 'DINNER', 'PRE_WORKOUT', 'POST_WORKOUT')`, name: "chk_diet_template_meals_meal_slot")
+  @@map("diet_template_meals")
 }

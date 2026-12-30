@@ -11,7 +11,7 @@ export async function requireTemplateManagementPermission(req, res, next) {
                 success: false,
                 error: {
                     code: "FORBIDDEN",
-                    message: "You cannot manage workout templates."
+                    message: "You cannot manage templates."
                 }
             });
         }
@@ -25,7 +25,7 @@ export async function requireTemplateManagementPermission(req, res, next) {
                 success: false,
                 error: {
                     code: "TEMPLATE_PERMISSION_REQUIRED",
-                    message: "You do not have permission to manage workout templates."
+                    message: "You do not have permission to manage templates."
                 }
             });
         }
