@@ -18,9 +18,9 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'f233554858ab3097ac58c27f9537b96dba58d7fa4e28ccc60863785c8843c01f'>;
+  StorageHashBase<'d65a07cf645a75e505827aa4c760eeed4f0ed89ee2cfb8442d7c03da01c752f8'>;
 export type ExecutionHash =
-  ExecutionHashBase<'37e550442b08174095e2e94d7fcfeac478ed403c5fad2dd43e3febc034128656'>;
+  ExecutionHashBase<'58ab374b62abea57512d221ebc4c22a50722dfd36063c52b4e8b7d13e3eed4a0'>;
 export type ProfileHash =
   ProfileHashBase<'920532fde7341fbe4f5288c999ab3fa01252b7c83634ff4234ad3e8c751e2cc7'>;
 
@@ -339,8 +339,10 @@ export namespace Models {
     updatedAt: FieldOutputTypes['public']['Exercise']['updatedAt'];
     category: public_ExerciseCategory;
     createdByUser: public_User;
+    memberWorkoutExercises: public_MemberWorkoutExercise[];
     workoutTemplateExercises: public_WorkoutTemplateExercise[];
-    readonly [RelationKeys]?: 'category' | 'createdByUser' | 'workoutTemplateExercises';
+    readonly [RelationKeys]?:
+      'category' | 'createdByUser' | 'memberWorkoutExercises' | 'workoutTemplateExercises';
   };
   export type public_ExerciseCategory = {
     createdAt: FieldOutputTypes['public']['ExerciseCategory']['createdAt'];
@@ -413,13 +415,15 @@ export namespace Models {
     goals: public_MemberGoal[];
     healthRecord: public_MemberHealthRecord | null;
     retentionPolicy: public_RetentionPolicy | null;
+    workoutAssignments: public_MemberWorkoutAssignment[];
     readonly [RelationKeys]?:
       | 'assignedTrainer'
       | 'consents'
       | 'createdByUser'
       | 'goals'
       | 'healthRecord'
-      | 'retentionPolicy';
+      | 'retentionPolicy'
+      | 'workoutAssignments';
   };
   export type public_MemberConsent = {
     consentSource: FieldOutputTypes['public']['MemberConsent']['consentSource'];
@@ -466,6 +470,52 @@ export namespace Models {
     member: public_Member;
     recordedByUser: public_User;
     readonly [RelationKeys]?: 'member' | 'recordedByUser';
+  };
+  export type public_MemberWorkoutAssignment = {
+    assignedByUserId: FieldOutputTypes['public']['MemberWorkoutAssignment']['assignedByUserId'];
+    assignmentType: FieldOutputTypes['public']['MemberWorkoutAssignment']['assignmentType'];
+    createdAt: FieldOutputTypes['public']['MemberWorkoutAssignment']['createdAt'];
+    endedAt: FieldOutputTypes['public']['MemberWorkoutAssignment']['endedAt'];
+    fitnessGoal: FieldOutputTypes['public']['MemberWorkoutAssignment']['fitnessGoal'];
+    id: FieldOutputTypes['public']['MemberWorkoutAssignment']['id'];
+    memberId: FieldOutputTypes['public']['MemberWorkoutAssignment']['memberId'];
+    planName: FieldOutputTypes['public']['MemberWorkoutAssignment']['planName'];
+    sourceTemplateId: FieldOutputTypes['public']['MemberWorkoutAssignment']['sourceTemplateId'];
+    startedAt: FieldOutputTypes['public']['MemberWorkoutAssignment']['startedAt'];
+    status: FieldOutputTypes['public']['MemberWorkoutAssignment']['status'];
+    versionNumber: FieldOutputTypes['public']['MemberWorkoutAssignment']['versionNumber'];
+    assignedByUser: public_User;
+    days: public_MemberWorkoutDay[];
+    member: public_Member;
+    sourceTemplate: public_WorkoutTemplate | null;
+    readonly [RelationKeys]?: 'assignedByUser' | 'days' | 'member' | 'sourceTemplate';
+  };
+  export type public_MemberWorkoutDay = {
+    assignmentId: FieldOutputTypes['public']['MemberWorkoutDay']['assignmentId'];
+    dayNumber: FieldOutputTypes['public']['MemberWorkoutDay']['dayNumber'];
+    dayTitle: FieldOutputTypes['public']['MemberWorkoutDay']['dayTitle'];
+    id: FieldOutputTypes['public']['MemberWorkoutDay']['id'];
+    isRestDay: FieldOutputTypes['public']['MemberWorkoutDay']['isRestDay'];
+    notes: FieldOutputTypes['public']['MemberWorkoutDay']['notes'];
+    scheduledDate: FieldOutputTypes['public']['MemberWorkoutDay']['scheduledDate'];
+    assignment: public_MemberWorkoutAssignment;
+    exercises: public_MemberWorkoutExercise[];
+    readonly [RelationKeys]?: 'assignment' | 'exercises';
+  };
+  export type public_MemberWorkoutExercise = {
+    customInstructions: FieldOutputTypes['public']['MemberWorkoutExercise']['customInstructions'];
+    durationSeconds: FieldOutputTypes['public']['MemberWorkoutExercise']['durationSeconds'];
+    exerciseId: FieldOutputTypes['public']['MemberWorkoutExercise']['exerciseId'];
+    id: FieldOutputTypes['public']['MemberWorkoutExercise']['id'];
+    memberWorkoutDayId: FieldOutputTypes['public']['MemberWorkoutExercise']['memberWorkoutDayId'];
+    recommendedWeightKg: FieldOutputTypes['public']['MemberWorkoutExercise']['recommendedWeightKg'];
+    restSeconds: FieldOutputTypes['public']['MemberWorkoutExercise']['restSeconds'];
+    sets: FieldOutputTypes['public']['MemberWorkoutExercise']['sets'];
+    sortOrder: FieldOutputTypes['public']['MemberWorkoutExercise']['sortOrder'];
+    targetReps: FieldOutputTypes['public']['MemberWorkoutExercise']['targetReps'];
+    day: public_MemberWorkoutDay;
+    exercise: public_Exercise;
+    readonly [RelationKeys]?: 'day' | 'exercise';
   };
   export type public_RetentionPolicy = {
     advanceNoticeDaysBefore: FieldOutputTypes['public']['RetentionPolicy']['advanceNoticeDaysBefore'];
@@ -514,6 +564,7 @@ export namespace Models {
     phoneE164: FieldOutputTypes['public']['User']['phoneE164'];
     role: FieldOutputTypes['public']['User']['role'];
     updatedAt: FieldOutputTypes['public']['User']['updatedAt'];
+    assignedWorkoutAssignments: public_MemberWorkoutAssignment[];
     changedMemberGoals: public_MemberGoal[];
     createdExercises: public_Exercise[];
     createdMembers: public_Member[];
@@ -525,6 +576,7 @@ export namespace Models {
     updatedGymSettings: public_GymSettings[];
     updatedRetentionPolicies: public_RetentionPolicy[];
     readonly [RelationKeys]?:
+      | 'assignedWorkoutAssignments'
       | 'changedMemberGoals'
       | 'createdExercises'
       | 'createdMembers'
@@ -563,7 +615,8 @@ export namespace Models {
     updatedAt: FieldOutputTypes['public']['WorkoutTemplate']['updatedAt'];
     createdByUser: public_User;
     days: public_WorkoutTemplateDay[];
-    readonly [RelationKeys]?: 'createdByUser' | 'days';
+    memberAssignments: public_MemberWorkoutAssignment[];
+    readonly [RelationKeys]?: 'createdByUser' | 'days' | 'memberAssignments';
   };
   export type public_WorkoutTemplateDay = {
     dayNumber: FieldOutputTypes['public']['WorkoutTemplateDay']['dayNumber'];
@@ -602,6 +655,9 @@ export declare const models: {
     MemberConsent: Models.public_MemberConsent;
     MemberGoal: Models.public_MemberGoal;
     MemberHealthRecord: Models.public_MemberHealthRecord;
+    MemberWorkoutAssignment: Models.public_MemberWorkoutAssignment;
+    MemberWorkoutDay: Models.public_MemberWorkoutDay;
+    MemberWorkoutExercise: Models.public_MemberWorkoutExercise;
     RetentionPolicy: Models.public_RetentionPolicy;
     Trainer: Models.public_Trainer;
     User: Models.public_User;
@@ -1430,6 +1486,376 @@ type ContractBase = Omit<
                   readonly target: {
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'members';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly member_workout_assignments: {
+              columns: {
+                readonly assigned_by_user_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly assignment_type: {
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly length: 25 };
+                  readonly many: false;
+                };
+                readonly created_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly many: false;
+                };
+                readonly ended_at: {
+                  readonly dataType: 'pg/date';
+                  readonly codecId: 'pg/date-string@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly fitness_goal: {
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly length: 20 };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'gen_random_uuid()';
+                  };
+                  readonly many: false;
+                };
+                readonly member_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly plan_name: {
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly length: 150 };
+                  readonly many: false;
+                };
+                readonly source_template_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly started_at: {
+                  readonly dataType: 'pg/date';
+                  readonly codecId: 'pg/date-string@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly status: {
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'sql/varchar@1', 'ACTIVE'>;
+                  };
+                  readonly typeParams: { readonly length: 20 };
+                  readonly many: false;
+                };
+                readonly version_number: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 1>;
+                  };
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [
+                {
+                  readonly columns: readonly ['member_id', 'version_number'];
+                  readonly name: 'member_workout_assignments_member_version_key';
+                },
+              ];
+              indexes: readonly [
+                {
+                  readonly name: 'member_workout_assignments_assigned_by_user_id_idx_d0f852df';
+                  readonly prefix: 'member_workout_assignments_assigned_by_user_id_idx';
+                  readonly columns: readonly ['assigned_by_user_id'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'member_workout_assignments_member_id_idx_10d5a0e2';
+                  readonly prefix: 'member_workout_assignments_member_id_idx';
+                  readonly columns: readonly ['member_id'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'member_workout_assignments_member_status_idx';
+                  readonly columns: readonly ['member_id', 'status'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'member_workout_assignments_one_active_per_member_idx_88a895d0';
+                  readonly prefix: 'member_workout_assignments_one_active_per_member_idx';
+                  readonly columns: readonly ['member_id'];
+                  readonly where: "status = 'ACTIVE'";
+                  readonly unique: true;
+                },
+                {
+                  readonly name: 'member_workout_assignments_source_template_idx';
+                  readonly columns: readonly ['source_template_id'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'member_workout_assignments';
+                    readonly columns: readonly ['assigned_by_user_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'users';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'member_workout_assignments';
+                    readonly columns: readonly ['member_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'members';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'member_workout_assignments';
+                    readonly columns: readonly ['source_template_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'workout_templates';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly member_workout_days: {
+              columns: {
+                readonly assignment_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly day_number: {
+                  readonly dataType: 'pg/int2';
+                  readonly codecId: 'pg/int2@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly day_title: {
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly length: 100 };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'gen_random_uuid()';
+                  };
+                  readonly many: false;
+                };
+                readonly is_rest_day: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', false>;
+                  };
+                  readonly many: false;
+                };
+                readonly notes: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly scheduled_date: {
+                  readonly dataType: 'pg/date';
+                  readonly codecId: 'pg/date-string@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [
+                {
+                  readonly columns: readonly ['assignment_id', 'day_number'];
+                  readonly name: 'member_workout_days_assignment_day_key';
+                },
+              ];
+              indexes: readonly [
+                {
+                  readonly name: 'member_workout_days_assignment_id_idx';
+                  readonly columns: readonly ['assignment_id'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'member_workout_days';
+                    readonly columns: readonly ['assignment_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'member_workout_assignments';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly member_workout_exercises: {
+              columns: {
+                readonly custom_instructions: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly duration_seconds: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly exercise_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'gen_random_uuid()';
+                  };
+                  readonly many: false;
+                };
+                readonly member_workout_day_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly recommended_weight_kg: {
+                  readonly dataType: 'pg/numeric';
+                  readonly codecId: 'pg/numeric@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 6; readonly scale: 2 };
+                  readonly many: false;
+                };
+                readonly rest_seconds: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 60>;
+                  };
+                  readonly many: false;
+                };
+                readonly sets: {
+                  readonly dataType: 'pg/int2';
+                  readonly codecId: 'pg/int2@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly sort_order: {
+                  readonly dataType: 'pg/int2';
+                  readonly codecId: 'pg/int2@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int2@1', 1>;
+                  };
+                  readonly many: false;
+                };
+                readonly target_reps: {
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly length: 30 };
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'member_workout_exercises_day_id_idx';
+                  readonly columns: readonly ['member_workout_day_id'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'member_workout_exercises_exercise_id_idx';
+                  readonly columns: readonly ['exercise_id'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'member_workout_exercises';
+                    readonly columns: readonly ['member_workout_day_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'member_workout_days';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'member_workout_exercises';
+                    readonly columns: readonly ['exercise_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'exercises';
                     readonly columns: readonly ['id'];
                   };
                 },
@@ -2520,6 +2946,18 @@ type ContractBase = Omit<
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'MemberHealthRecord';
     };
+    readonly member_workout_assignments: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'MemberWorkoutAssignment';
+    };
+    readonly member_workout_days: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'MemberWorkoutDay';
+    };
+    readonly member_workout_exercises: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'MemberWorkoutExercise';
+    };
     readonly members: { readonly namespace: 'public' & NamespaceId; readonly model: 'Member' };
     readonly retention_policies: {
       readonly namespace: 'public' & NamespaceId;
@@ -2641,6 +3079,17 @@ type ContractBase = Omit<
                 readonly on: {
                   readonly localFields: readonly ['createdByUserId'];
                   readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly memberWorkoutExercises: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'MemberWorkoutExercise';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['exerciseId'];
                 };
               };
               readonly workoutTemplateExercises: {
@@ -3164,6 +3613,17 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['id'];
                 };
               };
+              readonly workoutAssignments: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'MemberWorkoutAssignment';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['memberId'];
+                };
+              };
             };
             readonly storage: {
               readonly table: 'members';
@@ -3483,6 +3943,309 @@ type ContractBase = Omit<
               };
             };
           };
+          readonly MemberWorkoutAssignment: {
+            readonly fields: {
+              readonly assignedByUserId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly assignmentType: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 25 };
+                };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                };
+              };
+              readonly endedAt: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/date-string@1' };
+              };
+              readonly fitnessGoal: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 20 };
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly memberId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly planName: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 150 };
+                };
+              };
+              readonly sourceTemplateId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly startedAt: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/date-string@1' };
+              };
+              readonly status: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 20 };
+                };
+              };
+              readonly versionNumber: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+            };
+            readonly relations: {
+              readonly assignedByUser: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['assignedByUserId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly days: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'MemberWorkoutDay';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['assignmentId'];
+                };
+              };
+              readonly member: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Member';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['memberId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly sourceTemplate: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'WorkoutTemplate';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['sourceTemplateId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'member_workout_assignments';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly assignedByUserId: { readonly column: 'assigned_by_user_id' };
+                readonly assignmentType: { readonly column: 'assignment_type' };
+                readonly createdAt: { readonly column: 'created_at' };
+                readonly endedAt: { readonly column: 'ended_at' };
+                readonly fitnessGoal: { readonly column: 'fitness_goal' };
+                readonly id: { readonly column: 'id' };
+                readonly memberId: { readonly column: 'member_id' };
+                readonly planName: { readonly column: 'plan_name' };
+                readonly sourceTemplateId: { readonly column: 'source_template_id' };
+                readonly startedAt: { readonly column: 'started_at' };
+                readonly status: { readonly column: 'status' };
+                readonly versionNumber: { readonly column: 'version_number' };
+              };
+            };
+          };
+          readonly MemberWorkoutDay: {
+            readonly fields: {
+              readonly assignmentId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly dayNumber: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int2@1' };
+              };
+              readonly dayTitle: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 100 };
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly isRestDay: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
+              readonly notes: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly scheduledDate: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/date-string@1' };
+              };
+            };
+            readonly relations: {
+              readonly assignment: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'MemberWorkoutAssignment';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['assignmentId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly exercises: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'MemberWorkoutExercise';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['memberWorkoutDayId'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'member_workout_days';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly assignmentId: { readonly column: 'assignment_id' };
+                readonly dayNumber: { readonly column: 'day_number' };
+                readonly dayTitle: { readonly column: 'day_title' };
+                readonly id: { readonly column: 'id' };
+                readonly isRestDay: { readonly column: 'is_rest_day' };
+                readonly notes: { readonly column: 'notes' };
+                readonly scheduledDate: { readonly column: 'scheduled_date' };
+              };
+            };
+          };
+          readonly MemberWorkoutExercise: {
+            readonly fields: {
+              readonly customInstructions: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly durationSeconds: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly exerciseId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly memberWorkoutDayId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly recommendedWeightKg: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/numeric@1';
+                  readonly typeParams: { readonly precision: 6; readonly scale: 2 };
+                };
+              };
+              readonly restSeconds: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly sets: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int2@1' };
+              };
+              readonly sortOrder: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int2@1' };
+              };
+              readonly targetReps: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 30 };
+                };
+              };
+            };
+            readonly relations: {
+              readonly day: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'MemberWorkoutDay';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['memberWorkoutDayId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly exercise: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Exercise';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['exerciseId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'member_workout_exercises';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly customInstructions: { readonly column: 'custom_instructions' };
+                readonly durationSeconds: { readonly column: 'duration_seconds' };
+                readonly exerciseId: { readonly column: 'exercise_id' };
+                readonly id: { readonly column: 'id' };
+                readonly memberWorkoutDayId: { readonly column: 'member_workout_day_id' };
+                readonly recommendedWeightKg: { readonly column: 'recommended_weight_kg' };
+                readonly restSeconds: { readonly column: 'rest_seconds' };
+                readonly sets: { readonly column: 'sets' };
+                readonly sortOrder: { readonly column: 'sort_order' };
+                readonly targetReps: { readonly column: 'target_reps' };
+              };
+            };
+          };
           readonly RetentionPolicy: {
             readonly fields: {
               readonly advanceNoticeDaysBefore: {
@@ -3778,6 +4541,17 @@ type ContractBase = Omit<
               };
             };
             readonly relations: {
+              readonly assignedWorkoutAssignments: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'MemberWorkoutAssignment';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['assignedByUserId'];
+                };
+              };
               readonly changedMemberGoals: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -4084,6 +4858,17 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['workoutTemplateId'];
                 };
               };
+              readonly memberAssignments: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'MemberWorkoutAssignment';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['sourceTemplateId'];
+                };
+              };
             };
             readonly storage: {
               readonly table: 'workout_templates';
@@ -4364,6 +5149,14 @@ type ContractBase = Omit<
           readonly ref: {
             readonly entry: 'member_health_records';
             readonly field: 'updated_at';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'timestampNow'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'member_workout_assignments';
+            readonly field: 'created_at';
             readonly namespace: 'public';
           };
         },

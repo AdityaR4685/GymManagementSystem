@@ -15,6 +15,7 @@ import trainersRoutes from "./modules/trainers/trainers.routes.js";
 import membersRoutes from "./modules/members/members.routes.js";
 import exercisesRoutes from "./modules/exercises/exercises.routes.js";
 import workoutTemplatesRoutes from "./modules/workout-templates/workout-templates.routes.js";
+import workoutAssignmentsRoutes from "./modules/workout-assignments/workout-assignments.routes.js";
 
 import { notFoundHandler } from "./middleware/not-found.middleware.js";
 import { errorHandler } from "./middleware/error-handler.middleware.js";
@@ -79,6 +80,7 @@ app.use("/api/v1/trainers", trainersRoutes);
 app.use("/api/v1/members", membersRoutes);
 app.use("/api/v1/exercises", exercisesRoutes);
 app.use("/api/v1/workout-templates", workoutTemplatesRoutes);
+app.use("/api/v1/workout-assignments", workoutAssignmentsRoutes);
 
 // Handle unknown routes
 app.use(notFoundHandler);
