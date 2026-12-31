@@ -1,4 +1,5 @@
 import { db } from "../../prisma/db.js";
+import { assertActorCanAccessMember } from "../members/member-access.service.js";
 
 function httpError(statusCode, code, message) {
     const error = new Error(message);
@@ -32,6 +33,18 @@ async function loadDietTemplateDetails(client, templateId) {
 
 function sortMeals(meals) {
     return [...meals].sort((a, b) => a.sortOrder - b.sortOrder);
+}
+
+function pickHealthRecordFields(record) {
+    return {
+        hasDiabetes: record.hasDiabetes,
+        hasBloodPressureIssue: record.hasBloodPressureIssue,
+        allergies: record.allergies,
+        dietaryRestrictions: record.dietaryRestrictions,
+        healthRestrictions: record.healthRestrictions,
+        otherHealthConditions: record.otherHealthConditions,
+        trainerObservations: record.trainerObservations
+    };
 }
 
 export async function createDietTemplate(data, actor) {
@@ -155,4 +168,122 @@ export async function archiveDietTemplate(templateId) {
     }
 
     return loadDietTemplateDetails(db, templateId);
+}
+
+export async function listCompatibleDietTemplatesForMember(
+    memberId,
+    { limit, offset },
+    actor
+) {
+    return db.transaction(
+        async tx => {
+            const member = await tx.orm.public.Member
+                .whereUnique({ id: memberId })
+                .first();
+
+            if (!member) {
+                throw httpError(404, "MEMBER_NOT_FOUND", "Member not found.");
+            }
+
+            await assertActorCanAccessMember(tx, member, actor);
+
+            const latestHealthConsent = await tx.orm.public.MemberConsent
+                .where({
+                    memberId: member.id,
+                    consentType: "HEALTH_DATA"
+                })
+                .orderBy(consent => consent.createdAt.desc())
+                .orderBy(consent => consent.id.desc())
+                .first();
+
+            let consentStatus = "NOT_RECORDED";
+            let hasConsent = false;
+
+            if (latestHealthConsent) {
+                if (
+                    latestHealthConsent.isGranted === true &&
+                    latestHealthConsent.revokedAt === null
+                ) {
+                    consentStatus = "GRANTED";
+                    hasConsent = true;
+                } else {
+                    consentStatus = "REVOKED";
+                }
+            }
+
+            let healthContext;
+
+            if (!hasConsent) {
+                healthContext = {
+                    status: "CONSENT_REQUIRED",
+                    hasConsent: false,
+                    consentStatus,
+                    record: null
+                };
+            } else {
+                const healthRecord = await tx.orm.public.MemberHealthRecord
+                    .whereUnique({ memberId: member.id })
+                    .first();
+
+                if (!healthRecord) {
+                    healthContext = {
+                        status: "NOT_RECORDED",
+                        hasConsent: true,
+                        consentStatus: "GRANTED",
+                        record: null
+                    };
+                } else {
+                    healthContext = {
+                        status: "AVAILABLE",
+                        hasConsent: true,
+                        consentStatus: "GRANTED",
+                        record: pickHealthRecordFields(healthRecord)
+                    };
+                }
+            }
+
+            const profileIncomplete =
+                !member.activeFitnessGoal || !member.foodPreference;
+
+            let templates = [];
+            let hasMore = false;
+
+            if (!profileIncomplete) {
+                const rows = await tx.orm.public.DietTemplate
+                    .include("meals", meals =>
+                        meals.orderBy(meal => meal.sortOrder.asc())
+                    )
+                    .where({
+                        isActive: true,
+                        fitnessGoal: member.activeFitnessGoal,
+                        foodPreference: member.foodPreference
+                    })
+                    .orderBy(template => template.createdAt.desc())
+                    .limit(limit + 1)
+                    .offset(offset)
+                    .all();
+
+                templates = rows.slice(0, limit);
+                hasMore = rows.length > limit;
+            }
+
+            return {
+                member: {
+                    id: member.id,
+                    activeFitnessGoal: member.activeFitnessGoal,
+                    foodPreference: member.foodPreference,
+                    membershipStatus: member.membershipStatus
+                },
+                healthContext,
+                templates,
+                pagination: {
+                    limit,
+                    offset,
+                    hasMore
+                },
+                profileIncomplete
+            };
+        },
+        { isolationLevel: "RepeatableRead" }
+    );
 }

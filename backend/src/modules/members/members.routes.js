@@ -5,6 +5,9 @@ import {
     assignWorkoutController,
     listMemberAssignmentsController
 } from "../workout-assignments/workout-assignments.controller.js";
+import {
+    listCompatibleDietTemplatesController
+} from "../diet-templates/diet-templates.controller.js";
 
 import { authenticate } from "../../middleware/authenticate.middleware.js";
 import { authorize } from "../../middleware/authorize.middleware.js";
@@ -42,6 +45,14 @@ router.post(
     authorize("OWNER", "TRAINER"),
     requireCsrf,
     assignWorkoutController
+);
+
+// GET /api/v1/members/:memberId/diet-templates/compatible
+router.get(
+    "/:memberId/diet-templates/compatible",
+    authenticate,
+    authorize("OWNER", "TRAINER"),
+    listCompatibleDietTemplatesController
 );
 
 export default router;

@@ -123,3 +123,9 @@ export const dietTemplateListQuerySchema = z.object({
 }).strict();
 
 export const dietTemplateIdSchema = z.string().uuid();
+export const memberIdSchema = z.string().uuid();
+
+export const compatibleDietTemplatesQuerySchema = z.object({
+    limit: z.coerce.number().int().min(1).max(100).default(50),
+    offset: z.coerce.number().int().min(0).max(100000).default(0)
+}).strict();

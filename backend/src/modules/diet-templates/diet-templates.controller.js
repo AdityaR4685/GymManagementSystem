@@ -3,14 +3,17 @@ import {
     listDietTemplates,
     getDietTemplateById,
     updateDietTemplate,
-    archiveDietTemplate
+    archiveDietTemplate,
+    listCompatibleDietTemplatesForMember
 } from "./diet-templates.service.js";
 
 import {
     createDietTemplateSchema,
     updateDietTemplateSchema,
     dietTemplateListQuerySchema,
-    dietTemplateIdSchema
+    dietTemplateIdSchema,
+    memberIdSchema,
+    compatibleDietTemplatesQuerySchema
 } from "./diet-templates.schemas.js";
 
 function validationError(res, details) {
@@ -133,6 +136,38 @@ export async function archiveDietTemplateController(req, res, next) {
         return res.status(200).json({
             success: true,
             data: { template }
+        });
+    } catch (error) {
+        next(error);
+    }
+}
+
+export async function listCompatibleDietTemplatesController(req, res, next) {
+    try {
+        const memberIdResult = memberIdSchema.safeParse(req.params.memberId);
+
+        if (!memberIdResult.success) {
+            return validationError(res, memberIdResult.error.flatten().formErrors);
+        }
+
+        const queryResult = compatibleDietTemplatesQuerySchema.safeParse(req.query);
+
+        if (!queryResult.success) {
+            return validationError(res, queryResult.error.flatten().fieldErrors);
+        }
+
+        const result = await listCompatibleDietTemplatesForMember(
+            memberIdResult.data,
+            queryResult.data,
+            {
+                userId: req.auth.userId,
+                role: req.auth.role
+            }
+        );
+
+        return res.status(200).json({
+            success: true,
+            data: result
         });
     } catch (error) {
         next(error);

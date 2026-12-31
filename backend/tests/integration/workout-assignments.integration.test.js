@@ -1277,6 +1277,15 @@ test("MOD-08 15-Day Beginner Programme HTTP integration tests", async t => {
             assert.equal(badDate.response.status, 400);
             assert.equal(badDate.body.error.code, "INVALID_COMPLETION_DATE");
 
+            // Valid/invalid graduation dates relative to assignment startedAt (timezone/date-independent)
+            const startDateObj = new Date(`${memberAAssignment.startedAt}T00:00:00.000Z`);
+            const endDateObj = new Date(startDateObj.getTime());
+            endDateObj.setUTCDate(endDateObj.getUTCDate() + 14);
+            const nextStartObj = new Date(endDateObj.getTime());
+            nextStartObj.setUTCDate(nextStartObj.getUTCDate() + 1);
+            const graduationEndedAt = endDateObj.toISOString().slice(0, 10);
+            const graduationNextStartedAt = nextStartObj.toISOString().slice(0, 10);
+
             // Cannot graduate into another BEGINNER_15_DAY template
             const badNextType = await apiRequest(
                 baseUrl,
@@ -1287,7 +1296,7 @@ test("MOD-08 15-Day Beginner Programme HTTP integration tests", async t => {
                     cookieJar: trainerA.cookies,
                     csrfToken: trainerA.csrfToken,
                     json: {
-                        endedAt: "2026-12-30",
+                        endedAt: graduationEndedAt,
                         nextTemplateId: beginnerTemplate.id
                     }
                 }
@@ -1305,9 +1314,9 @@ test("MOD-08 15-Day Beginner Programme HTTP integration tests", async t => {
                     cookieJar: trainerA.cookies,
                     csrfToken: trainerA.csrfToken,
                     json: {
-                        endedAt: "2026-12-30",
+                        endedAt: graduationEndedAt,
                         nextTemplateId: regularTemplate.id,
-                        nextStartedAt: "2026-12-31"
+                        nextStartedAt: graduationNextStartedAt
                     }
                 }
             );
@@ -1316,7 +1325,7 @@ test("MOD-08 15-Day Beginner Programme HTTP integration tests", async t => {
             const { completedAssignment, nextAssignment } = gradRes.body.data;
             assert.equal(completedAssignment.id, memberAAssignment.id);
             assert.equal(completedAssignment.status, "COMPLETED");
-            assert.equal(completedAssignment.endedAt, "2026-12-30");
+            assert.equal(completedAssignment.endedAt, graduationEndedAt);
             assert.equal(completedAssignment.days.length, 15);
             assert.equal(completedAssignment.days[0].dayTitle, "Day 1 - V2 Revised");
 
@@ -1325,7 +1334,7 @@ test("MOD-08 15-Day Beginner Programme HTTP integration tests", async t => {
             assert.equal(nextAssignment.sourceTemplateId, regularTemplate.id);
             assert.equal(nextAssignment.versionNumber, 3);
             assert.equal(nextAssignment.status, "ACTIVE");
-            assert.equal(nextAssignment.startedAt, "2026-12-31");
+            assert.equal(nextAssignment.startedAt, graduationNextStartedAt);
             assert.equal(nextAssignment.days.length, 2);
 
             // Duplicate completion on already COMPLETED beginner assignment is rejected
@@ -1337,7 +1346,7 @@ test("MOD-08 15-Day Beginner Programme HTTP integration tests", async t => {
                     accessToken: trainerA.accessToken,
                     cookieJar: trainerA.cookies,
                     csrfToken: trainerA.csrfToken,
-                    json: { endedAt: "2026-12-30" }
+                    json: { endedAt: graduationEndedAt }
                 }
             );
             assert.equal(dupComplete.response.status, 409);
