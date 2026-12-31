@@ -18,9 +18,9 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'b63818a5ab3f2ed553ad9737b224541217d88bf4cd83de1b0f8c142e23f57ca8'>;
+  StorageHashBase<'3cedc420375355ea7f231a0554309aea778df14513e473ea2624557a2fa9d483'>;
 export type ExecutionHash =
-  ExecutionHashBase<'c607c31e270f6cfbe3e8b31717afffe906f6d155a4b924342056753d712d72ea'>;
+  ExecutionHashBase<'a9b7b19f8d41ab3bfff3a7482a74f18a3d29ffcf0302191f56842fb19d976d2f'>;
 export type ProfileHash =
   ProfileHashBase<'920532fde7341fbe4f5288c999ab3fa01252b7c83634ff4234ad3e8c751e2cc7'>;
 
@@ -336,7 +336,8 @@ export namespace Models {
     updatedAt: FieldOutputTypes['public']['DietTemplate']['updatedAt'];
     createdByUser: public_User;
     meals: public_DietTemplateMeal[];
-    readonly [RelationKeys]?: 'createdByUser' | 'meals';
+    memberAssignments: public_MemberDietAssignment[];
+    readonly [RelationKeys]?: 'createdByUser' | 'meals' | 'memberAssignments';
   };
   export type public_DietTemplateMeal = {
     dietTemplateId: FieldOutputTypes['public']['DietTemplateMeal']['dietTemplateId'];
@@ -438,6 +439,7 @@ export namespace Models {
     assignedTrainer: public_Trainer | null;
     consents: public_MemberConsent[];
     createdByUser: public_User;
+    dietAssignments: public_MemberDietAssignment[];
     goals: public_MemberGoal[];
     healthRecord: public_MemberHealthRecord | null;
     retentionPolicy: public_RetentionPolicy | null;
@@ -446,6 +448,7 @@ export namespace Models {
       | 'assignedTrainer'
       | 'consents'
       | 'createdByUser'
+      | 'dietAssignments'
       | 'goals'
       | 'healthRecord'
       | 'retentionPolicy'
@@ -465,6 +468,38 @@ export namespace Models {
     member: public_Member;
     recordedByUser: public_User | null;
     readonly [RelationKeys]?: 'member' | 'recordedByUser';
+  };
+  export type public_MemberDietAssignment = {
+    allergyOverrideNote: FieldOutputTypes['public']['MemberDietAssignment']['allergyOverrideNote'];
+    assignedByUserId: FieldOutputTypes['public']['MemberDietAssignment']['assignedByUserId'];
+    createdAt: FieldOutputTypes['public']['MemberDietAssignment']['createdAt'];
+    endedAt: FieldOutputTypes['public']['MemberDietAssignment']['endedAt'];
+    fitnessGoal: FieldOutputTypes['public']['MemberDietAssignment']['fitnessGoal'];
+    foodPreference: FieldOutputTypes['public']['MemberDietAssignment']['foodPreference'];
+    id: FieldOutputTypes['public']['MemberDietAssignment']['id'];
+    memberId: FieldOutputTypes['public']['MemberDietAssignment']['memberId'];
+    planName: FieldOutputTypes['public']['MemberDietAssignment']['planName'];
+    sourceTemplateId: FieldOutputTypes['public']['MemberDietAssignment']['sourceTemplateId'];
+    startedAt: FieldOutputTypes['public']['MemberDietAssignment']['startedAt'];
+    status: FieldOutputTypes['public']['MemberDietAssignment']['status'];
+    versionNumber: FieldOutputTypes['public']['MemberDietAssignment']['versionNumber'];
+    assignedByUser: public_User;
+    meals: public_MemberDietMeal[];
+    member: public_Member;
+    sourceTemplate: public_DietTemplate | null;
+    readonly [RelationKeys]?: 'assignedByUser' | 'meals' | 'member' | 'sourceTemplate';
+  };
+  export type public_MemberDietMeal = {
+    foodItems: FieldOutputTypes['public']['MemberDietMeal']['foodItems'];
+    id: FieldOutputTypes['public']['MemberDietMeal']['id'];
+    isOptional: FieldOutputTypes['public']['MemberDietMeal']['isOptional'];
+    mealSlot: FieldOutputTypes['public']['MemberDietMeal']['mealSlot'];
+    memberDietAssignmentId: FieldOutputTypes['public']['MemberDietMeal']['memberDietAssignmentId'];
+    notes: FieldOutputTypes['public']['MemberDietMeal']['notes'];
+    nutritionInfo: FieldOutputTypes['public']['MemberDietMeal']['nutritionInfo'];
+    sortOrder: FieldOutputTypes['public']['MemberDietMeal']['sortOrder'];
+    assignment: public_MemberDietAssignment;
+    readonly [RelationKeys]?: 'assignment';
   };
   export type public_MemberGoal = {
     changeReason: FieldOutputTypes['public']['MemberGoal']['changeReason'];
@@ -590,6 +625,7 @@ export namespace Models {
     phoneE164: FieldOutputTypes['public']['User']['phoneE164'];
     role: FieldOutputTypes['public']['User']['role'];
     updatedAt: FieldOutputTypes['public']['User']['updatedAt'];
+    assignedDietAssignments: public_MemberDietAssignment[];
     assignedWorkoutAssignments: public_MemberWorkoutAssignment[];
     changedMemberGoals: public_MemberGoal[];
     createdDietTemplates: public_DietTemplate[];
@@ -603,6 +639,7 @@ export namespace Models {
     updatedGymSettings: public_GymSettings[];
     updatedRetentionPolicies: public_RetentionPolicy[];
     readonly [RelationKeys]?:
+      | 'assignedDietAssignments'
       | 'assignedWorkoutAssignments'
       | 'changedMemberGoals'
       | 'createdDietTemplates'
@@ -683,6 +720,8 @@ export declare const models: {
     GymSettings: Models.public_GymSettings;
     Member: Models.public_Member;
     MemberConsent: Models.public_MemberConsent;
+    MemberDietAssignment: Models.public_MemberDietAssignment;
+    MemberDietMeal: Models.public_MemberDietMeal;
     MemberGoal: Models.public_MemberGoal;
     MemberHealthRecord: Models.public_MemberHealthRecord;
     MemberWorkoutAssignment: Models.public_MemberWorkoutAssignment;
@@ -1457,6 +1496,269 @@ type ContractBase = Omit<
                   readonly target: {
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'users';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly member_diet_assignments: {
+              columns: {
+                readonly allergy_override_note: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly assigned_by_user_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly created_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly many: false;
+                };
+                readonly ended_at: {
+                  readonly dataType: 'pg/date';
+                  readonly codecId: 'pg/date-string@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly fitness_goal: {
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly length: 20 };
+                  readonly many: false;
+                };
+                readonly food_preference: {
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly length: 20 };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'gen_random_uuid()';
+                  };
+                  readonly many: false;
+                };
+                readonly member_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly plan_name: {
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly length: 150 };
+                  readonly many: false;
+                };
+                readonly source_template_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly started_at: {
+                  readonly dataType: 'pg/date';
+                  readonly codecId: 'pg/date-string@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly status: {
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'sql/varchar@1', 'ACTIVE'>;
+                  };
+                  readonly typeParams: { readonly length: 20 };
+                  readonly many: false;
+                };
+                readonly version_number: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 1>;
+                  };
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [
+                {
+                  readonly columns: readonly ['member_id', 'version_number'];
+                  readonly name: 'member_diet_assignments_member_version_key';
+                },
+              ];
+              indexes: readonly [
+                {
+                  readonly name: 'member_diet_assignments_assigned_by_user_id_idx_d0f852df';
+                  readonly prefix: 'member_diet_assignments_assigned_by_user_id_idx';
+                  readonly columns: readonly ['assigned_by_user_id'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'member_diet_assignments_member_id_idx_10d5a0e2';
+                  readonly prefix: 'member_diet_assignments_member_id_idx';
+                  readonly columns: readonly ['member_id'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'member_diet_assignments_member_status_idx';
+                  readonly columns: readonly ['member_id', 'status'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'member_diet_assignments_one_active_per_member_idx_88a895d0';
+                  readonly prefix: 'member_diet_assignments_one_active_per_member_idx';
+                  readonly columns: readonly ['member_id'];
+                  readonly where: "status = 'ACTIVE'";
+                  readonly unique: true;
+                },
+                {
+                  readonly name: 'member_diet_assignments_source_template_idx';
+                  readonly columns: readonly ['source_template_id'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'member_diet_assignments';
+                    readonly columns: readonly ['assigned_by_user_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'users';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'member_diet_assignments';
+                    readonly columns: readonly ['member_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'members';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'member_diet_assignments';
+                    readonly columns: readonly ['source_template_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'diet_templates';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly member_diet_meals: {
+              columns: {
+                readonly food_items: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'gen_random_uuid()';
+                  };
+                  readonly many: false;
+                };
+                readonly is_optional: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', false>;
+                  };
+                  readonly many: false;
+                };
+                readonly meal_slot: {
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly length: 25 };
+                  readonly many: false;
+                };
+                readonly member_diet_assignment_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly notes: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly nutrition_info: {
+                  readonly dataType: 'pg/jsonb';
+                  readonly codecId: 'pg/jsonb@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly sort_order: {
+                  readonly dataType: 'pg/int2';
+                  readonly codecId: 'pg/int2@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int2@1', 1>;
+                  };
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'member_diet_meals_assignment_id_idx';
+                  readonly columns: readonly ['member_diet_assignment_id'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'member_diet_meals';
+                    readonly columns: readonly ['member_diet_assignment_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'member_diet_assignments';
                     readonly columns: readonly ['id'];
                   };
                 },
@@ -3160,6 +3462,14 @@ type ContractBase = Omit<
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'MemberConsent';
     };
+    readonly member_diet_assignments: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'MemberDietAssignment';
+    };
+    readonly member_diet_meals: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'MemberDietMeal';
+    };
     readonly member_goals: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'MemberGoal';
@@ -3284,6 +3594,17 @@ type ContractBase = Omit<
                 readonly on: {
                   readonly localFields: readonly ['id'];
                   readonly targetFields: readonly ['dietTemplateId'];
+                };
+              };
+              readonly memberAssignments: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'MemberDietAssignment';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['sourceTemplateId'];
                 };
               };
             };
@@ -3963,6 +4284,17 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['id'];
                 };
               };
+              readonly dietAssignments: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'MemberDietAssignment';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['memberId'];
+                };
+              };
               readonly goals: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -4141,6 +4473,214 @@ type ContractBase = Omit<
                 readonly preferredSendTime: { readonly column: 'preferred_send_time' };
                 readonly recordedByUserId: { readonly column: 'recorded_by_user_id' };
                 readonly revokedAt: { readonly column: 'revoked_at' };
+              };
+            };
+          };
+          readonly MemberDietAssignment: {
+            readonly fields: {
+              readonly allergyOverrideNote: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly assignedByUserId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                };
+              };
+              readonly endedAt: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/date-string@1' };
+              };
+              readonly fitnessGoal: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 20 };
+                };
+              };
+              readonly foodPreference: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 20 };
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly memberId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly planName: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 150 };
+                };
+              };
+              readonly sourceTemplateId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly startedAt: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/date-string@1' };
+              };
+              readonly status: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 20 };
+                };
+              };
+              readonly versionNumber: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+            };
+            readonly relations: {
+              readonly assignedByUser: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['assignedByUserId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly meals: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'MemberDietMeal';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['memberDietAssignmentId'];
+                };
+              };
+              readonly member: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Member';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['memberId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly sourceTemplate: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'DietTemplate';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['sourceTemplateId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'member_diet_assignments';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly allergyOverrideNote: { readonly column: 'allergy_override_note' };
+                readonly assignedByUserId: { readonly column: 'assigned_by_user_id' };
+                readonly createdAt: { readonly column: 'created_at' };
+                readonly endedAt: { readonly column: 'ended_at' };
+                readonly fitnessGoal: { readonly column: 'fitness_goal' };
+                readonly foodPreference: { readonly column: 'food_preference' };
+                readonly id: { readonly column: 'id' };
+                readonly memberId: { readonly column: 'member_id' };
+                readonly planName: { readonly column: 'plan_name' };
+                readonly sourceTemplateId: { readonly column: 'source_template_id' };
+                readonly startedAt: { readonly column: 'started_at' };
+                readonly status: { readonly column: 'status' };
+                readonly versionNumber: { readonly column: 'version_number' };
+              };
+            };
+          };
+          readonly MemberDietMeal: {
+            readonly fields: {
+              readonly foodItems: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly isOptional: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
+              readonly mealSlot: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 25 };
+                };
+              };
+              readonly memberDietAssignmentId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly notes: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly nutritionInfo: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/jsonb@1' };
+              };
+              readonly sortOrder: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int2@1' };
+              };
+            };
+            readonly relations: {
+              readonly assignment: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'MemberDietAssignment';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['memberDietAssignmentId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'member_diet_meals';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly foodItems: { readonly column: 'food_items' };
+                readonly id: { readonly column: 'id' };
+                readonly isOptional: { readonly column: 'is_optional' };
+                readonly mealSlot: { readonly column: 'meal_slot' };
+                readonly memberDietAssignmentId: { readonly column: 'member_diet_assignment_id' };
+                readonly notes: { readonly column: 'notes' };
+                readonly nutritionInfo: { readonly column: 'nutrition_info' };
+                readonly sortOrder: { readonly column: 'sort_order' };
               };
             };
           };
@@ -4926,6 +5466,17 @@ type ContractBase = Omit<
               };
             };
             readonly relations: {
+              readonly assignedDietAssignments: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'MemberDietAssignment';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['assignedByUserId'];
+                };
+              };
               readonly assignedWorkoutAssignments: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -5536,6 +6087,14 @@ type ContractBase = Omit<
           readonly onCreate: { readonly id: 'timestampNow'; readonly kind: 'generator' };
           readonly ref: {
             readonly entry: 'member_consents';
+            readonly field: 'created_at';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'timestampNow'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'member_diet_assignments';
             readonly field: 'created_at';
             readonly namespace: 'public';
           };

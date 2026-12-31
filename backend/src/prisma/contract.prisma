@@ -32,6 +32,7 @@ model User {
   createdWorkoutTemplates    WorkoutTemplate[]         @relation("WorkoutTemplateCreatedBy")
   createdDietTemplates       DietTemplate[]            @relation("DietTemplateCreatedBy")
   assignedWorkoutAssignments MemberWorkoutAssignment[] @relation("WorkoutAssignmentAssignedBy")
+  assignedDietAssignments    MemberDietAssignment[]    @relation("DietAssignmentAssignedBy")
 
   @@check(expression: sql`role IN ('OWNER', 'TRAINER')`, name: "chk_users_role")
   @@map("users")
@@ -179,6 +180,7 @@ model Member {
   healthRecord    MemberHealthRecord?
   consents           MemberConsent[]
   workoutAssignments MemberWorkoutAssignment[]
+  dietAssignments    MemberDietAssignment[]
 
   @@check(expression: sql`age_years > 0 AND age_years < 120`, name: "chk_members_age_years")
   @@check(expression: sql`active_fitness_goal IN ('MUSCLE_GAIN', 'FAT_LOSS', 'WEIGHT_GAIN')`, name: "chk_members_active_fitness_goal")
@@ -437,7 +439,8 @@ model DietTemplate {
   updatedAt       TimestamptzJsDate @default(now()) @onCreate(now()) @onUpdate(now()) @map("updated_at")
 
   createdByUser User               @relation("DietTemplateCreatedBy", fields: [createdByUserId], references: [id], onDelete: Restrict)
-  meals         DietTemplateMeal[]
+  meals             DietTemplateMeal[]
+  memberAssignments MemberDietAssignment[]
 
   @@check(expression: sql`fitness_goal IN ('MUSCLE_GAIN', 'FAT_LOSS', 'WEIGHT_GAIN')`, name: "chk_diet_templates_fitness_goal")
   @@check(expression: sql`food_preference IN ('VEG', 'NON_VEG')`, name: "chk_diet_templates_food_preference")
@@ -458,4 +461,53 @@ model DietTemplateMeal {
 
   @@check(expression: sql`meal_slot IN ('BREAKFAST', 'LUNCH', 'EVENING_SNACKS', 'DINNER', 'PRE_WORKOUT', 'POST_WORKOUT')`, name: "chk_diet_template_meals_meal_slot")
   @@map("diet_template_meals")
+}
+
+model MemberDietAssignment {
+  id                  Uuid              @id @default(sql`gen_random_uuid()`)
+  memberId            Uuid              @map("member_id")
+  sourceTemplateId    Uuid?             @map("source_template_id")
+  planName            Varchar(150)      @map("plan_name")
+  fitnessGoal         Varchar(20)       @map("fitness_goal")
+  foodPreference      Varchar(20)       @map("food_preference")
+  versionNumber       Int4              @default(1) @map("version_number")
+  status              Varchar(20)       @default("ACTIVE")
+  startedAt           DateString        @map("started_at")
+  endedAt             DateString?       @map("ended_at")
+  allergyOverrideNote Text?             @map("allergy_override_note")
+  assignedByUserId    Uuid              @map("assigned_by_user_id")
+  createdAt           TimestamptzJsDate @default(now()) @onCreate(now()) @map("created_at")
+
+  member         Member           @relation(fields: [memberId], references: [id], onDelete: Restrict)
+  sourceTemplate DietTemplate?    @relation(fields: [sourceTemplateId], references: [id], onDelete: Restrict)
+  assignedByUser User             @relation("DietAssignmentAssignedBy", fields: [assignedByUserId], references: [id], onDelete: Restrict)
+  meals          MemberDietMeal[]
+
+  @@unique([memberId, versionNumber], map: "member_diet_assignments_member_version_key")
+  @@check(expression: sql`fitness_goal IN ('MUSCLE_GAIN', 'FAT_LOSS', 'WEIGHT_GAIN')`, name: "chk_member_diet_assignments_fitness_goal")
+  @@check(expression: sql`food_preference IN ('VEG', 'NON_VEG')`, name: "chk_member_diet_assignments_food_preference")
+  @@check(expression: sql`version_number > 0`, name: "chk_member_diet_assignments_version")
+  @@check(expression: sql`status IN ('ACTIVE', 'COMPLETED', 'SUPERSEDED', 'ARCHIVED')`, name: "chk_member_diet_assignments_status")
+  @@check(expression: sql`ended_at IS NULL OR ended_at >= started_at`, name: "chk_member_diet_assignments_dates")
+  @@index([memberId], unique: true, where: sql`status = 'ACTIVE'`, name: "member_diet_assignments_one_active_per_member_idx")
+  @@index([memberId, status], map: "member_diet_assignments_member_status_idx")
+  @@index([sourceTemplateId], map: "member_diet_assignments_source_template_idx")
+  @@map("member_diet_assignments")
+}
+
+model MemberDietMeal {
+  id                     Uuid        @id @default(sql`gen_random_uuid()`)
+  memberDietAssignmentId Uuid        @map("member_diet_assignment_id")
+  mealSlot               Varchar(25) @map("meal_slot")
+  isOptional             Boolean     @default(false) @map("is_optional")
+  foodItems              Text        @map("food_items")
+  nutritionInfo          Jsonb?      @map("nutrition_info")
+  notes                  Text?
+  sortOrder              Int2        @default(1) @map("sort_order")
+
+  assignment MemberDietAssignment @relation(fields: [memberDietAssignmentId], references: [id], onDelete: Restrict)
+
+  @@check(expression: sql`meal_slot IN ('BREAKFAST', 'LUNCH', 'EVENING_SNACKS', 'DINNER', 'PRE_WORKOUT', 'POST_WORKOUT')`, name: "chk_member_diet_meals_meal_slot")
+  @@index([memberDietAssignmentId], map: "member_diet_meals_assignment_id_idx")
+  @@map("member_diet_meals")
 }

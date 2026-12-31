@@ -170,6 +170,61 @@ export async function archiveDietTemplate(templateId) {
     return loadDietTemplateDetails(db, templateId);
 }
 
+export async function loadMemberHealthContext(client, memberId) {
+    const latestHealthConsent = await client.orm.public.MemberConsent
+        .where({
+            memberId,
+            consentType: "HEALTH_DATA"
+        })
+        .orderBy(consent => consent.createdAt.desc())
+        .orderBy(consent => consent.id.desc())
+        .first();
+
+    let consentStatus = "NOT_RECORDED";
+    let hasConsent = false;
+
+    if (latestHealthConsent) {
+        if (
+            latestHealthConsent.isGranted === true &&
+            latestHealthConsent.revokedAt === null
+        ) {
+            consentStatus = "GRANTED";
+            hasConsent = true;
+        } else {
+            consentStatus = "REVOKED";
+        }
+    }
+
+    if (!hasConsent) {
+        return {
+            status: "CONSENT_REQUIRED",
+            hasConsent: false,
+            consentStatus,
+            record: null
+        };
+    }
+
+    const healthRecord = await client.orm.public.MemberHealthRecord
+        .whereUnique({ memberId })
+        .first();
+
+    if (!healthRecord) {
+        return {
+            status: "NOT_RECORDED",
+            hasConsent: true,
+            consentStatus: "GRANTED",
+            record: null
+        };
+    }
+
+    return {
+        status: "AVAILABLE",
+        hasConsent: true,
+        consentStatus: "GRANTED",
+        record: pickHealthRecordFields(healthRecord)
+    };
+}
+
 export async function listCompatibleDietTemplatesForMember(
     memberId,
     { limit, offset },
@@ -187,60 +242,7 @@ export async function listCompatibleDietTemplatesForMember(
 
             await assertActorCanAccessMember(tx, member, actor);
 
-            const latestHealthConsent = await tx.orm.public.MemberConsent
-                .where({
-                    memberId: member.id,
-                    consentType: "HEALTH_DATA"
-                })
-                .orderBy(consent => consent.createdAt.desc())
-                .orderBy(consent => consent.id.desc())
-                .first();
-
-            let consentStatus = "NOT_RECORDED";
-            let hasConsent = false;
-
-            if (latestHealthConsent) {
-                if (
-                    latestHealthConsent.isGranted === true &&
-                    latestHealthConsent.revokedAt === null
-                ) {
-                    consentStatus = "GRANTED";
-                    hasConsent = true;
-                } else {
-                    consentStatus = "REVOKED";
-                }
-            }
-
-            let healthContext;
-
-            if (!hasConsent) {
-                healthContext = {
-                    status: "CONSENT_REQUIRED",
-                    hasConsent: false,
-                    consentStatus,
-                    record: null
-                };
-            } else {
-                const healthRecord = await tx.orm.public.MemberHealthRecord
-                    .whereUnique({ memberId: member.id })
-                    .first();
-
-                if (!healthRecord) {
-                    healthContext = {
-                        status: "NOT_RECORDED",
-                        hasConsent: true,
-                        consentStatus: "GRANTED",
-                        record: null
-                    };
-                } else {
-                    healthContext = {
-                        status: "AVAILABLE",
-                        hasConsent: true,
-                        consentStatus: "GRANTED",
-                        record: pickHealthRecordFields(healthRecord)
-                    };
-                }
-            }
+            const healthContext = await loadMemberHealthContext(tx, member.id);
 
             const profileIncomplete =
                 !member.activeFitnessGoal || !member.foodPreference;

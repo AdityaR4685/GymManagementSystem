@@ -8,6 +8,10 @@ import {
 import {
     listCompatibleDietTemplatesController
 } from "../diet-templates/diet-templates.controller.js";
+import {
+    assignDietController,
+    listMemberDietAssignmentsController
+} from "../diet-assignments/diet-assignments.controller.js";
 
 import { authenticate } from "../../middleware/authenticate.middleware.js";
 import { authorize } from "../../middleware/authorize.middleware.js";
@@ -53,6 +57,24 @@ router.get(
     authenticate,
     authorize("OWNER", "TRAINER"),
     listCompatibleDietTemplatesController
+);
+
+// GET /api/v1/members/:memberId/diet-assignments
+router.get(
+    "/:memberId/diet-assignments",
+    authenticate,
+    authorize("OWNER", "TRAINER"),
+    listMemberDietAssignmentsController
+);
+
+// POST /api/v1/members/:memberId/diet-assignments
+router.post(
+    "/:memberId/diet-assignments",
+    requireSameOrigin,
+    authenticate,
+    authorize("OWNER", "TRAINER"),
+    requireCsrf,
+    assignDietController
 );
 
 export default router;

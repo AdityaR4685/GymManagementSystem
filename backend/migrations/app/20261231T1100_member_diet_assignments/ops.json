@@ -1,0 +1,650 @@
+[
+  {
+    "id": "table.member_diet_assignments",
+    "label": "Create table \"member_diet_assignments\"",
+    "summary": "Creates table \"member_diet_assignments\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "member_diet_assignments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"member_diet_assignments\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"member_diet_assignments\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"member_diet_assignments\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"member_diet_assignments\"",
+        "sql": "CREATE TABLE \"public\".\"member_diet_assignments\" (\n  \"allergy_override_note\" text,\n  \"assigned_by_user_id\" uuid NOT NULL,\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"ended_at\" date,\n  \"fitness_goal\" character varying(20) NOT NULL,\n  \"food_preference\" character varying(20) NOT NULL,\n  \"id\" uuid DEFAULT (gen_random_uuid()) NOT NULL,\n  \"member_id\" uuid NOT NULL,\n  \"plan_name\" character varying(150) NOT NULL,\n  \"source_template_id\" uuid,\n  \"started_at\" date NOT NULL,\n  \"status\" character varying(20) DEFAULT 'ACTIVE' NOT NULL,\n  \"version_number\" int4 DEFAULT 1 NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"chk_member_diet_assignments_dates_270a2bf2\" CHECK (ended_at IS NULL OR ended_at >= started_at),\n  CONSTRAINT \"chk_member_diet_assignments_fitness_goal_116a0db1\" CHECK (fitness_goal IN ('MUSCLE_GAIN', 'FAT_LOSS', 'WEIGHT_GAIN')),\n  CONSTRAINT \"chk_member_diet_assignments_food_preference_b338c7db\" CHECK (food_preference IN ('VEG', 'NON_VEG')),\n  CONSTRAINT \"chk_member_diet_assignments_status_47ee3ba7\" CHECK (status IN ('ACTIVE', 'COMPLETED', 'SUPERSEDED', 'ARCHIVED')),\n  CONSTRAINT \"chk_member_diet_assignments_version_4294eda8\" CHECK (version_number > 0)\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"member_diet_assignments\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"member_diet_assignments\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"member_diet_assignments\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.member_diet_meals",
+    "label": "Create table \"member_diet_meals\"",
+    "summary": "Creates table \"member_diet_meals\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "member_diet_meals"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"member_diet_meals\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"member_diet_meals\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"member_diet_meals\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"member_diet_meals\"",
+        "sql": "CREATE TABLE \"public\".\"member_diet_meals\" (\n  \"food_items\" text NOT NULL,\n  \"id\" uuid DEFAULT (gen_random_uuid()) NOT NULL,\n  \"is_optional\" bool DEFAULT false NOT NULL,\n  \"meal_slot\" character varying(25) NOT NULL,\n  \"member_diet_assignment_id\" uuid NOT NULL,\n  \"notes\" text,\n  \"nutrition_info\" jsonb,\n  \"sort_order\" int2 DEFAULT 1 NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"chk_member_diet_meals_meal_slot_bb36a909\" CHECK (meal_slot IN ('BREAKFAST', 'LUNCH', 'EVENING_SNACKS', 'DINNER', 'PRE_WORKOUT', 'POST_WORKOUT'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"member_diet_meals\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"member_diet_meals\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"member_diet_meals\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "unique.member_diet_assignments.member_diet_assignments_member_version_key",
+    "label": "Add unique constraint on \"member_diet_assignments\" (member_id, version_number)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "member_diet_assignments_member_version_key",
+        "table": "member_diet_assignments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"member_diet_assignments_member_version_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "member_diet_assignments_member_version_key",
+          "public",
+          "\"public\".\"member_diet_assignments\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"member_diet_assignments_member_version_key\" on \"member_diet_assignments\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"member_diet_assignments_member_version_key\"",
+        "sql": "ALTER TABLE \"public\".\"member_diet_assignments\" ADD CONSTRAINT \"member_diet_assignments_member_version_key\" UNIQUE (\"member_id\", \"version_number\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"member_diet_assignments_member_version_key\" exists on (member_id, version_number)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "member_diet_assignments_member_version_key",
+          "public",
+          "\"public\".\"member_diet_assignments\"",
+          "u",
+          "[\"member_id\",\"version_number\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.member_diet_assignments.member_diet_assignments_assigned_by_user_id_idx_d0f852df",
+    "label": "Create index \"member_diet_assignments_assigned_by_user_id_idx_d0f852df\" on \"member_diet_assignments\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "member_diet_assignments_assigned_by_user_id_idx_d0f852df",
+        "table": "member_diet_assignments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"member_diet_assignments_assigned_by_user_id_idx_d0f852df\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"member_diet_assignments_assigned_by_user_id_idx_d0f852df\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"member_diet_assignments_assigned_by_user_id_idx_d0f852df\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"member_diet_assignments_assigned_by_user_id_idx_d0f852df\"",
+        "sql": "CREATE INDEX \"member_diet_assignments_assigned_by_user_id_idx_d0f852df\" ON \"public\".\"member_diet_assignments\" (\"assigned_by_user_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"member_diet_assignments_assigned_by_user_id_idx_d0f852df\" exists on \"member_diet_assignments\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"member_diet_assignments_assigned_by_user_id_idx_d0f852df\"",
+          "i",
+          "I",
+          "\"public\".\"member_diet_assignments\"",
+          "btree",
+          "[\"assigned_by_user_id\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.member_diet_assignments.member_diet_assignments_member_id_idx_10d5a0e2",
+    "label": "Create index \"member_diet_assignments_member_id_idx_10d5a0e2\" on \"member_diet_assignments\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "member_diet_assignments_member_id_idx_10d5a0e2",
+        "table": "member_diet_assignments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"member_diet_assignments_member_id_idx_10d5a0e2\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"member_diet_assignments_member_id_idx_10d5a0e2\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"member_diet_assignments_member_id_idx_10d5a0e2\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"member_diet_assignments_member_id_idx_10d5a0e2\"",
+        "sql": "CREATE INDEX \"member_diet_assignments_member_id_idx_10d5a0e2\" ON \"public\".\"member_diet_assignments\" (\"member_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"member_diet_assignments_member_id_idx_10d5a0e2\" exists on \"member_diet_assignments\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"member_diet_assignments_member_id_idx_10d5a0e2\"",
+          "i",
+          "I",
+          "\"public\".\"member_diet_assignments\"",
+          "btree",
+          "[\"member_id\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.member_diet_assignments.member_diet_assignments_member_status_idx",
+    "label": "Create index \"member_diet_assignments_member_status_idx\" on \"member_diet_assignments\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "member_diet_assignments_member_status_idx",
+        "table": "member_diet_assignments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"member_diet_assignments_member_status_idx\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"member_diet_assignments_member_status_idx\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"member_diet_assignments_member_status_idx\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"member_diet_assignments_member_status_idx\"",
+        "sql": "CREATE INDEX \"member_diet_assignments_member_status_idx\" ON \"public\".\"member_diet_assignments\" (\"member_id\", \"status\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"member_diet_assignments_member_status_idx\" exists on \"member_diet_assignments\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"member_diet_assignments_member_status_idx\"",
+          "i",
+          "I",
+          "\"public\".\"member_diet_assignments\"",
+          "btree",
+          "[\"member_id\",\"status\"]",
+          "[0,0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.member_diet_assignments.member_diet_assignments_one_active_per_member_idx_88a895d0",
+    "label": "Create index \"member_diet_assignments_one_active_per_member_idx_88a895d0\" on \"member_diet_assignments\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "member_diet_assignments_one_active_per_member_idx_88a895d0",
+        "table": "member_diet_assignments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"member_diet_assignments_one_active_per_member_idx_88a895d0\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"member_diet_assignments_one_active_per_member_idx_88a895d0\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"member_diet_assignments_one_active_per_member_idx_88a895d0\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"member_diet_assignments_one_active_per_member_idx_88a895d0\"",
+        "sql": "CREATE UNIQUE INDEX \"member_diet_assignments_one_active_per_member_idx_88a895d0\" ON \"public\".\"member_diet_assignments\" (\"member_id\") WHERE (status = 'ACTIVE')",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"member_diet_assignments_one_active_per_member_idx_88a895d0\" exists on \"member_diet_assignments\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND \"i\".\"indisunique\" AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NOT NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"member_diet_assignments_one_active_per_member_idx_88a895d0\"",
+          "i",
+          "I",
+          "\"public\".\"member_diet_assignments\"",
+          "btree",
+          "[\"member_id\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.member_diet_assignments.member_diet_assignments_source_template_idx",
+    "label": "Create index \"member_diet_assignments_source_template_idx\" on \"member_diet_assignments\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "member_diet_assignments_source_template_idx",
+        "table": "member_diet_assignments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"member_diet_assignments_source_template_idx\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"member_diet_assignments_source_template_idx\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"member_diet_assignments_source_template_idx\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"member_diet_assignments_source_template_idx\"",
+        "sql": "CREATE INDEX \"member_diet_assignments_source_template_idx\" ON \"public\".\"member_diet_assignments\" (\"source_template_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"member_diet_assignments_source_template_idx\" exists on \"member_diet_assignments\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"member_diet_assignments_source_template_idx\"",
+          "i",
+          "I",
+          "\"public\".\"member_diet_assignments\"",
+          "btree",
+          "[\"source_template_id\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.member_diet_meals.member_diet_meals_assignment_id_idx",
+    "label": "Create index \"member_diet_meals_assignment_id_idx\" on \"member_diet_meals\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "member_diet_meals_assignment_id_idx",
+        "table": "member_diet_meals"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"member_diet_meals_assignment_id_idx\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"member_diet_meals_assignment_id_idx\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"member_diet_meals_assignment_id_idx\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"member_diet_meals_assignment_id_idx\"",
+        "sql": "CREATE INDEX \"member_diet_meals_assignment_id_idx\" ON \"public\".\"member_diet_meals\" (\"member_diet_assignment_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"member_diet_meals_assignment_id_idx\" exists on \"member_diet_meals\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"member_diet_meals_assignment_id_idx\"",
+          "i",
+          "I",
+          "\"public\".\"member_diet_meals\"",
+          "btree",
+          "[\"member_diet_assignment_id\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.member_diet_assignments.member_diet_assignments_assigned_by_user_id_fkey",
+    "label": "Add foreign key \"member_diet_assignments_assigned_by_user_id_fkey\" on \"member_diet_assignments\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "member_diet_assignments_assigned_by_user_id_fkey",
+        "table": "member_diet_assignments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"member_diet_assignments_assigned_by_user_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "member_diet_assignments_assigned_by_user_id_fkey",
+          "public",
+          "\"public\".\"member_diet_assignments\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"member_diet_assignments_assigned_by_user_id_fkey\" on \"member_diet_assignments\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"member_diet_assignments_assigned_by_user_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"member_diet_assignments\"\nADD CONSTRAINT \"member_diet_assignments_assigned_by_user_id_fkey\"\nFOREIGN KEY (\"assigned_by_user_id\")\nREFERENCES \"public\".\"users\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"member_diet_assignments_assigned_by_user_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "member_diet_assignments_assigned_by_user_id_fkey",
+          "public",
+          "\"public\".\"member_diet_assignments\"",
+          "f",
+          "[\"assigned_by_user_id\"]",
+          "\"public\".\"users\"",
+          "[\"id\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.member_diet_assignments.member_diet_assignments_member_id_fkey",
+    "label": "Add foreign key \"member_diet_assignments_member_id_fkey\" on \"member_diet_assignments\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "member_diet_assignments_member_id_fkey",
+        "table": "member_diet_assignments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"member_diet_assignments_member_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "member_diet_assignments_member_id_fkey",
+          "public",
+          "\"public\".\"member_diet_assignments\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"member_diet_assignments_member_id_fkey\" on \"member_diet_assignments\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"member_diet_assignments_member_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"member_diet_assignments\"\nADD CONSTRAINT \"member_diet_assignments_member_id_fkey\"\nFOREIGN KEY (\"member_id\")\nREFERENCES \"public\".\"members\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"member_diet_assignments_member_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "member_diet_assignments_member_id_fkey",
+          "public",
+          "\"public\".\"member_diet_assignments\"",
+          "f",
+          "[\"member_id\"]",
+          "\"public\".\"members\"",
+          "[\"id\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.member_diet_assignments.member_diet_assignments_source_template_id_fkey",
+    "label": "Add foreign key \"member_diet_assignments_source_template_id_fkey\" on \"member_diet_assignments\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "member_diet_assignments_source_template_id_fkey",
+        "table": "member_diet_assignments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"member_diet_assignments_source_template_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "member_diet_assignments_source_template_id_fkey",
+          "public",
+          "\"public\".\"member_diet_assignments\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"member_diet_assignments_source_template_id_fkey\" on \"member_diet_assignments\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"member_diet_assignments_source_template_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"member_diet_assignments\"\nADD CONSTRAINT \"member_diet_assignments_source_template_id_fkey\"\nFOREIGN KEY (\"source_template_id\")\nREFERENCES \"public\".\"diet_templates\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"member_diet_assignments_source_template_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "member_diet_assignments_source_template_id_fkey",
+          "public",
+          "\"public\".\"member_diet_assignments\"",
+          "f",
+          "[\"source_template_id\"]",
+          "\"public\".\"diet_templates\"",
+          "[\"id\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.member_diet_meals.member_diet_meals_member_diet_assignment_id_fkey",
+    "label": "Add foreign key \"member_diet_meals_member_diet_assignment_id_fkey\" on \"member_diet_meals\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "member_diet_meals_member_diet_assignment_id_fkey",
+        "table": "member_diet_meals"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"member_diet_meals_member_diet_assignment_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "member_diet_meals_member_diet_assignment_id_fkey",
+          "public",
+          "\"public\".\"member_diet_meals\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"member_diet_meals_member_diet_assignment_id_fkey\" on \"member_diet_meals\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"member_diet_meals_member_diet_assignment_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"member_diet_meals\"\nADD CONSTRAINT \"member_diet_meals_member_diet_assignment_id_fkey\"\nFOREIGN KEY (\"member_diet_assignment_id\")\nREFERENCES \"public\".\"member_diet_assignments\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"member_diet_meals_member_diet_assignment_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "member_diet_meals_member_diet_assignment_id_fkey",
+          "public",
+          "\"public\".\"member_diet_meals\"",
+          "f",
+          "[\"member_diet_assignment_id\"]",
+          "\"public\".\"member_diet_assignments\"",
+          "[\"id\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  }
+]

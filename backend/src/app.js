@@ -17,6 +17,7 @@ import exercisesRoutes from "./modules/exercises/exercises.routes.js";
 import workoutTemplatesRoutes from "./modules/workout-templates/workout-templates.routes.js";
 import workoutAssignmentsRoutes from "./modules/workout-assignments/workout-assignments.routes.js";
 import dietTemplatesRoutes from "./modules/diet-templates/diet-templates.routes.js";
+import dietAssignmentsRoutes from "./modules/diet-assignments/diet-assignments.routes.js";
 
 import { notFoundHandler } from "./middleware/not-found.middleware.js";
 import { errorHandler } from "./middleware/error-handler.middleware.js";
@@ -83,6 +84,7 @@ app.use("/api/v1/exercises", exercisesRoutes);
 app.use("/api/v1/workout-templates", workoutTemplatesRoutes);
 app.use("/api/v1/workout-assignments", workoutAssignmentsRoutes);
 app.use("/api/v1/diet-templates", dietTemplatesRoutes);
+app.use("/api/v1/diet-assignments", dietAssignmentsRoutes);
 
 // Handle unknown routes
 app.use(notFoundHandler);

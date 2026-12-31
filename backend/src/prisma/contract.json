@@ -28,6 +28,14 @@
       "model": "MemberConsent",
       "namespace": "public"
     },
+    "member_diet_assignments": {
+      "model": "MemberDietAssignment",
+      "namespace": "public"
+    },
+    "member_diet_meals": {
+      "model": "MemberDietMeal",
+      "namespace": "public"
+    },
     "member_goals": {
       "model": "MemberGoal",
       "namespace": "public"
@@ -189,6 +197,21 @@
                 },
                 "to": {
                   "model": "DietTemplateMeal",
+                  "namespace": "public"
+                }
+              },
+              "memberAssignments": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "sourceTemplateId"
+                  ]
+                },
+                "to": {
+                  "model": "MemberDietAssignment",
                   "namespace": "public"
                 }
               }
@@ -1198,6 +1221,21 @@
                   "namespace": "public"
                 }
               },
+              "dietAssignments": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "memberId"
+                  ]
+                },
+                "to": {
+                  "model": "MemberDietAssignment",
+                  "namespace": "public"
+                }
+              },
               "goals": {
                 "cardinality": "1:N",
                 "on": {
@@ -1497,6 +1535,334 @@
               },
               "namespaceId": "public",
               "table": "member_consents"
+            }
+          },
+          "MemberDietAssignment": {
+            "fields": {
+              "allergyOverrideNote": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "assignedByUserId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar"
+                }
+              },
+              "endedAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/date-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "fitnessGoal": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 20
+                  }
+                }
+              },
+              "foodPreference": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 20
+                  }
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "memberId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "planName": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 150
+                  }
+                }
+              },
+              "sourceTemplateId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "startedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/date-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "status": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 20
+                  }
+                }
+              },
+              "versionNumber": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "assignedByUser": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "assignedByUserId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "User",
+                  "namespace": "public"
+                }
+              },
+              "meals": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "memberDietAssignmentId"
+                  ]
+                },
+                "to": {
+                  "model": "MemberDietMeal",
+                  "namespace": "public"
+                }
+              },
+              "member": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "memberId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Member",
+                  "namespace": "public"
+                }
+              },
+              "sourceTemplate": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "sourceTemplateId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "DietTemplate",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "allergyOverrideNote": {
+                  "column": "allergy_override_note"
+                },
+                "assignedByUserId": {
+                  "column": "assigned_by_user_id"
+                },
+                "createdAt": {
+                  "column": "created_at"
+                },
+                "endedAt": {
+                  "column": "ended_at"
+                },
+                "fitnessGoal": {
+                  "column": "fitness_goal"
+                },
+                "foodPreference": {
+                  "column": "food_preference"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "memberId": {
+                  "column": "member_id"
+                },
+                "planName": {
+                  "column": "plan_name"
+                },
+                "sourceTemplateId": {
+                  "column": "source_template_id"
+                },
+                "startedAt": {
+                  "column": "started_at"
+                },
+                "status": {
+                  "column": "status"
+                },
+                "versionNumber": {
+                  "column": "version_number"
+                }
+              },
+              "namespaceId": "public",
+              "table": "member_diet_assignments"
+            }
+          },
+          "MemberDietMeal": {
+            "fields": {
+              "foodItems": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "isOptional": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
+              "mealSlot": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 25
+                  }
+                }
+              },
+              "memberDietAssignmentId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "notes": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "nutritionInfo": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/jsonb@1",
+                  "kind": "scalar"
+                }
+              },
+              "sortOrder": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int2@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "assignment": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "memberDietAssignmentId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "MemberDietAssignment",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "foodItems": {
+                  "column": "food_items"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "isOptional": {
+                  "column": "is_optional"
+                },
+                "mealSlot": {
+                  "column": "meal_slot"
+                },
+                "memberDietAssignmentId": {
+                  "column": "member_diet_assignment_id"
+                },
+                "notes": {
+                  "column": "notes"
+                },
+                "nutritionInfo": {
+                  "column": "nutrition_info"
+                },
+                "sortOrder": {
+                  "column": "sort_order"
+                }
+              },
+              "namespaceId": "public",
+              "table": "member_diet_meals"
             }
           },
           "MemberGoal": {
@@ -2718,6 +3084,21 @@
               }
             },
             "relations": {
+              "assignedDietAssignments": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "assignedByUserId"
+                  ]
+                },
+                "to": {
+                  "model": "MemberDietAssignment",
+                  "namespace": "public"
+                }
+              },
               "assignedWorkoutAssignments": {
                 "cardinality": "1:N",
                 "on": {
@@ -4439,6 +4820,351 @@
                   ],
                   "name": "member_consents_recorded_by_user_id_idx_660e4f74",
                   "prefix": "member_consents_recorded_by_user_id_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
+            },
+            "member_diet_assignments": {
+              "checks": [
+                {
+                  "expression": "ended_at IS NULL OR ended_at >= started_at",
+                  "name": "chk_member_diet_assignments_dates_270a2bf2",
+                  "prefix": "chk_member_diet_assignments_dates"
+                },
+                {
+                  "expression": "fitness_goal IN ('MUSCLE_GAIN', 'FAT_LOSS', 'WEIGHT_GAIN')",
+                  "name": "chk_member_diet_assignments_fitness_goal_116a0db1",
+                  "prefix": "chk_member_diet_assignments_fitness_goal"
+                },
+                {
+                  "expression": "food_preference IN ('VEG', 'NON_VEG')",
+                  "name": "chk_member_diet_assignments_food_preference_b338c7db",
+                  "prefix": "chk_member_diet_assignments_food_preference"
+                },
+                {
+                  "expression": "status IN ('ACTIVE', 'COMPLETED', 'SUPERSEDED', 'ARCHIVED')",
+                  "name": "chk_member_diet_assignments_status_47ee3ba7",
+                  "prefix": "chk_member_diet_assignments_status"
+                },
+                {
+                  "expression": "version_number > 0",
+                  "name": "chk_member_diet_assignments_version_4294eda8",
+                  "prefix": "chk_member_diet_assignments_version"
+                }
+              ],
+              "columns": {
+                "allergy_override_note": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "assigned_by_user_id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "created_at": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "ended_at": {
+                  "codecId": "pg/date-string@1",
+                  "dataType": "pg/date",
+                  "nullable": true
+                },
+                "fitness_goal": {
+                  "codecId": "sql/varchar@1",
+                  "dataType": "pg/varchar",
+                  "nullable": false,
+                  "typeParams": {
+                    "length": 20
+                  }
+                },
+                "food_preference": {
+                  "codecId": "sql/varchar@1",
+                  "dataType": "pg/varchar",
+                  "nullable": false,
+                  "typeParams": {
+                    "length": 20
+                  }
+                },
+                "id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "default": {
+                    "expression": "gen_random_uuid()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "member_id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "plan_name": {
+                  "codecId": "sql/varchar@1",
+                  "dataType": "pg/varchar",
+                  "nullable": false,
+                  "typeParams": {
+                    "length": 150
+                  }
+                },
+                "source_template_id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": true
+                },
+                "started_at": {
+                  "codecId": "pg/date-string@1",
+                  "dataType": "pg/date",
+                  "nullable": false
+                },
+                "status": {
+                  "codecId": "sql/varchar@1",
+                  "dataType": "pg/varchar",
+                  "default": {
+                    "kind": "literal",
+                    "value": "ACTIVE"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "length": 20
+                  }
+                },
+                "version_number": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "kind": "literal",
+                    "value": 1
+                  },
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "member_diet_assignments_assigned_by_user_id_idx_d0f852df"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "assigned_by_user_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "member_diet_assignments"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "users"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "member_diet_assignments_member_id_idx_10d5a0e2"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "member_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "member_diet_assignments"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "members"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "member_diet_assignments_source_template_idx"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "source_template_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "member_diet_assignments"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "diet_templates"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "assigned_by_user_id"
+                  ],
+                  "name": "member_diet_assignments_assigned_by_user_id_idx_d0f852df",
+                  "prefix": "member_diet_assignments_assigned_by_user_id_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "member_id"
+                  ],
+                  "name": "member_diet_assignments_member_id_idx_10d5a0e2",
+                  "prefix": "member_diet_assignments_member_id_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "member_id",
+                    "status"
+                  ],
+                  "name": "member_diet_assignments_member_status_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "member_id"
+                  ],
+                  "name": "member_diet_assignments_one_active_per_member_idx_88a895d0",
+                  "prefix": "member_diet_assignments_one_active_per_member_idx",
+                  "unique": true,
+                  "where": "status = 'ACTIVE'"
+                },
+                {
+                  "columns": [
+                    "source_template_id"
+                  ],
+                  "name": "member_diet_assignments_source_template_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "member_id",
+                    "version_number"
+                  ],
+                  "name": "member_diet_assignments_member_version_key"
+                }
+              ]
+            },
+            "member_diet_meals": {
+              "checks": [
+                {
+                  "expression": "meal_slot IN ('BREAKFAST', 'LUNCH', 'EVENING_SNACKS', 'DINNER', 'PRE_WORKOUT', 'POST_WORKOUT')",
+                  "name": "chk_member_diet_meals_meal_slot_bb36a909",
+                  "prefix": "chk_member_diet_meals_meal_slot"
+                }
+              ],
+              "columns": {
+                "food_items": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "default": {
+                    "expression": "gen_random_uuid()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "is_optional": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "default": {
+                    "kind": "literal",
+                    "value": false
+                  },
+                  "nullable": false
+                },
+                "meal_slot": {
+                  "codecId": "sql/varchar@1",
+                  "dataType": "pg/varchar",
+                  "nullable": false,
+                  "typeParams": {
+                    "length": 25
+                  }
+                },
+                "member_diet_assignment_id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "notes": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "nutrition_info": {
+                  "codecId": "pg/jsonb@1",
+                  "dataType": "pg/jsonb",
+                  "nullable": true
+                },
+                "sort_order": {
+                  "codecId": "pg/int2@1",
+                  "dataType": "pg/int2",
+                  "default": {
+                    "kind": "literal",
+                    "value": 1
+                  },
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "member_diet_meals_assignment_id_idx"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "member_diet_assignment_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "member_diet_meals"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "member_diet_assignments"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "member_diet_assignment_id"
+                  ],
+                  "name": "member_diet_meals_assignment_id_idx",
                   "unique": false
                 }
               ],
@@ -6604,10 +7330,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "b63818a5ab3f2ed553ad9737b224541217d88bf4cd83de1b0f8c142e23f57ca8"
+    "storageHash": "3cedc420375355ea7f231a0554309aea778df14513e473ea2624557a2fa9d483"
   },
   "execution": {
-    "executionHash": "c607c31e270f6cfbe3e8b31717afffe906f6d155a4b924342056753d712d72ea",
+    "executionHash": "a9b7b19f8d41ab3bfff3a7482a74f18a3d29ffcf0302191f56842fb19d976d2f",
     "mutations": {
       "defaults": [
         {
@@ -6695,6 +7421,17 @@
           },
           "ref": {
             "entry": "member_consents",
+            "field": "created_at",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "member_diet_assignments",
             "field": "created_at",
             "namespace": "public"
           }

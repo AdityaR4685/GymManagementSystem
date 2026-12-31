@@ -22,7 +22,7 @@ const mealSlotSchema = z.enum([
     "POST_WORKOUT"
 ]);
 
-const MANDATORY_MEAL_SLOTS = [
+export const MANDATORY_MEAL_SLOTS = [
     "BREAKFAST",
     "LUNCH",
     "EVENING_SNACKS",
@@ -34,7 +34,7 @@ const OPTIONAL_MEAL_SLOTS = new Set([
     "POST_WORKOUT"
 ]);
 
-const dietTemplateMealSchema = z.object({
+export const dietTemplateMealSchema = z.object({
     mealSlot: mealSlotSchema,
     isOptional: z.boolean().optional(),
     foodItems: text(5000),
@@ -68,7 +68,7 @@ const dietTemplateMealSchema = z.object({
     isOptional: meal.isOptional ?? OPTIONAL_MEAL_SLOTS.has(meal.mealSlot)
 }));
 
-function validateMealsCollection(meals, ctx) {
+export function validateMealsCollection(meals, ctx) {
     const presentSlots = new Set(meals.map(meal => meal.mealSlot));
 
     for (const requiredSlot of MANDATORY_MEAL_SLOTS) {
